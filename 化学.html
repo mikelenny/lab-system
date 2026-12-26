@@ -1,0 +1,3195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>化学沙盒 · 微观反应实验室</title>
+<style>
+:root{
+  --bg:#eef2f7; --panel:#ffffff; --panel2:#f1f5f9; --line:#cbd5e1;
+  --text:#1e293b; --sub:#475569; --brand:#0284c7; --brand2:#4f46e5;
+  --force:#dc2626; --acc:#15803d; --warn:#b45309; --solid:#475569;
+  --radius:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--text);font-size:14px;line-height:1.6;
+  -webkit-font-smoothing:antialiased;overflow:hidden;overscroll-behavior:none;
+}
+#app{height:100vh;height:100dvh;display:flex;flex-direction:column;}
+
+.topbar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-shrink:0;z-index:10;}
+.topbar h1{font-size:15px;font-weight:700;white-space:nowrap;}
+.topbar .spacer{flex:1;}
+.iconbtn{height:34px;padding:0 10px;border-radius:9px;background:var(--panel2);border:1px solid var(--line);color:var(--text);font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;flex-shrink:0;}
+.iconbtn.on{border-color:var(--brand);color:var(--brand);}
+.iconbtn:active{transform:scale(.95);}
+
+.main{flex:1;display:flex;flex-direction:column;min-height:0;}
+.stage{position:relative;flex:1;min-height:0;display:flex;gap:8px;padding:8px;background:radial-gradient(circle at 50% 0%,#ffffff 0%,#e2e8f0 100%);}
+
+.panelbox{background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:var(--radius);display:flex;flex-direction:column;min-height:0;overflow:hidden;}
+.macro-panel{width:170px;flex-shrink:0;padding:8px;}
+.micro-panel{flex:1;position:relative;min-width:0;}
+.panel-title{font-size:11px;color:var(--sub);font-weight:700;letter-spacing:.5px;display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;}
+.panel-title b{color:var(--text);font-size:12px;}
+#macroCanvas,#microCanvas{display:block;width:100%;height:100%;}
+.macro-panel #macroCanvas{flex:1;min-height:0;}
+
+.phasebar{position:absolute;left:8px;right:8px;top:8px;display:flex;gap:4px;z-index:4;pointer-events:none;}
+.phasechip{flex:1;text-align:center;padding:4px 3px;border-radius:8px;background:rgba(255,255,255,.93);border:1px solid var(--line);font-size:10px;color:var(--sub);cursor:pointer;pointer-events:auto;transition:transform .1s ease,box-shadow .15s ease;user-select:none;-webkit-user-select:none;}
+.phasechip:active{transform:scale(.96);}
+.phasechip b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.phasechip small{display:block;font-size:9px;opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.phasechip.active{background:var(--brand);color:#fff;border-color:var(--brand);font-weight:700;}
+.phasechip.done{color:var(--acc);border-color:rgba(22,163,74,.45);}
+.phasechip.playing{box-shadow:0 0 0 2px rgba(180,83,9,.7);}
+
+.legend-float{position:absolute;left:10px;bottom:8px;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:9px;padding:4px 8px;font-size:10px;color:var(--sub);z-index:5;max-width:calc(100% - 20px);line-height:1.5;}
+.legend-float .lg-head{cursor:pointer;font-weight:700;color:var(--text);}
+.legend-float .lg-body{display:none;margin-top:4px;}
+.legend-float.open .lg-body{display:block;}
+.legend-float .lg-body span{display:inline-flex;align-items:center;margin-right:8px;white-space:nowrap;}
+.legend-float i{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:3px;}
+
+.triple{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:6px;padding:6px 8px;background:var(--panel);border-top:1px solid var(--line);flex-shrink:0;max-height:31vh;overflow:hidden;}
+.ttabs{display:none;}
+.tcard{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:7px 9px;min-width:0;overflow-y:auto;display:flex;flex-direction:column;}
+.tcard p b.sname{color:var(--warn);font-weight:700;}
+.tcard .eqline{font-family:"Times New Roman",serif;font-size:13px;color:var(--warn);font-weight:700;margin:1px 0 2px;line-height:1.45;word-break:break-word;}
+.eq[data-step]{cursor:pointer;padding-right:20px;position:relative;}
+.eq[data-step]::after{content:'▶';position:absolute;right:7px;top:50%;transform:translateY(-50%);font-size:8px;opacity:.35;font-family:sans-serif;color:var(--sub);}
+.eq[data-step]:hover{border-color:var(--brand);}
+.eq.playing{border-left-color:var(--warn);}
+.eq.playing::after{content:'⏸';opacity:1;color:var(--warn);animation:pulse 1s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.tcard h4{font-size:11px;color:var(--brand);font-weight:700;margin-bottom:4px;flex-shrink:0;}
+.tcard p{font-size:11.5px;line-height:1.55;color:var(--text);}
+.tcard .dim{color:var(--sub);}
+.eq{font-family:"Times New Roman",serif;font-size:12.5px;background:rgba(226,232,240,.6);border-radius:6px;padding:3px 6px;margin:3px 0;color:var(--sub);border-left:2px solid transparent;}
+.eq.on{color:var(--warn);border-left-color:var(--warn);font-weight:700;}
+.eq .tag{font-family:inherit;font-size:10px;color:var(--sub);margin-right:4px;}
+#curveCanvas{width:100%;height:64px;display:block;margin-top:3px;flex-shrink:0;}
+
+.controls{display:flex;flex-direction:column;gap:6px;padding:8px 10px;background:var(--panel);border-top:1px solid var(--line);flex-shrink:0;}
+.ctlrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.btn{padding:7px 11px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;}
+.btn.primary{background:var(--brand);color:#fff;border-color:var(--brand);}
+.btn.warn{background:var(--warn);color:#fff;border-color:var(--warn);}
+.btn.on{background:var(--brand2);color:#fff;border-color:var(--brand2);}
+.btn:active{transform:scale(.95);}
+.dosewrap{display:flex;align-items:center;gap:8px;flex:1;min-width:200px;}
+.dosewrap label{font-size:11px;color:var(--sub);white-space:nowrap;}
+.dosewrap input[type=range]{flex:1;min-width:80px;accent-color:var(--brand);}
+.doseval{font-size:12px;font-weight:700;color:var(--warn);font-variant-numeric:tabular-nums;min-width:52px;text-align:right;}
+.spd{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--sub);}
+.spd input{width:64px;accent-color:var(--brand2);}
+.hint{font-size:10.5px;color:var(--sub);}
+
+.drawer{position:fixed;bottom:0;left:0;right:0;max-height:72vh;background:var(--panel);border-radius:18px 18px 0 0;border-top:1px solid var(--line);z-index:50;transform:translateY(105%);transition:transform .25s ease;overflow:hidden;display:flex;flex-direction:column;max-width:680px;margin:0 auto;}
+.drawer.open{transform:translateY(0);}
+.drawer:not(.open){pointer-events:none;}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--line);}
+.drawer-head h3{font-size:14px;font-weight:700;}
+.drawer-body{padding:12px 16px;overflow-y:auto;font-size:13px;}
+.opt{display:block;width:100%;text-align:left;padding:10px 12px;margin-bottom:8px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:13px;cursor:pointer;}
+.opt.sel{border-color:var(--brand);background:rgba(2,132,199,.1);}
+.opt.right{border-color:var(--acc);background:rgba(22,163,74,.12);}
+.opt.wrong{border-color:var(--force);background:rgba(220,38,38,.1);}
+.opt small{display:block;font-size:11px;color:var(--sub);font-weight:400;margin-top:3px;}
+.code{background:#f1f5f9;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-family:ui-monospace,Consolas,monospace;font-size:11.5px;line-height:1.7;color:var(--sub);white-space:pre-wrap;word-break:break-all;}
+.code .hi{color:var(--warn);font-weight:700;}
+.why{background:rgba(22,163,74,.09);border:1px solid rgba(22,163,74,.35);border-radius:10px;padding:10px 12px;margin-top:10px;color:var(--text);font-size:12.5px;line-height:1.7;}
+.why.gk{background:rgba(180,83,9,.07);border-color:rgba(180,83,9,.35);}
+.gkhead{font-size:11px;color:var(--warn);font-weight:700;margin:10px 0 5px;letter-spacing:.3px;}
+.gkitem{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:7px;}
+.gkq{font-size:12px;color:var(--text);font-weight:600;line-height:1.5;}
+.gkeq{font-family:"Times New Roman",serif;font-size:13px;color:var(--brand);margin-top:3px;line-height:1.55;word-break:break-word;}
+.gktip{font-size:11px;color:var(--sub);margin-top:3px;line-height:1.5;}
+.gkin{width:100%;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:12.5px;margin:6px 0 2px;outline:none;}
+.gkin:focus{border-color:var(--brand);}
+.gkin::placeholder{color:var(--sub);opacity:.75;}
+#gkCount{color:var(--warn);}
+.gkempty{display:none;padding:16px 4px;text-align:center;color:var(--sub);font-size:12px;}
+
+@media(min-width:701px){
+  .drawer{left:auto;right:0;width:420px;max-width:420px;border-radius:18px 0 0 0;}
+  .triple{max-height:34vh;}
+}
+@media(max-width:700px){
+  body{font-size:13px;}
+  .topbar{gap:5px;padding:6px 8px;}
+  .topbar h1{font-size:14px;}
+  .iconbtn{height:32px;padding:0 7px;font-size:11px;}
+  #sceneBtn .lbl{display:none;}
+  .stage{padding:6px;gap:6px;}
+  .macro-panel{width:92px;padding:5px;border-radius:12px;}
+  .macro-panel .panel-title{flex-direction:column;align-items:stretch;gap:1px;margin-bottom:2px;}
+  .macro-panel .panel-title span{font-size:9px;line-height:1.1;letter-spacing:0;white-space:nowrap;}
+  .macro-panel .panel-title b{font-size:10.5px;line-height:1.2;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .panel-title{font-size:9.5px;margin-bottom:3px;}
+  .micro-panel{border-radius:12px;}
+  .phasebar{left:5px;right:5px;top:5px;gap:3px;}
+  .phasechip{padding:4px 2px;font-size:9px;line-height:1.25;min-height:40px;display:flex;align-items:center;justify-content:center;white-space:normal;}
+  .phasechip b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:9.5px;line-height:1.25;}
+  .phasechip small{display:none;}
+  .legend-float{left:6px;bottom:6px;padding:3px 6px;font-size:9px;}
+  .triple{display:flex;flex-direction:column;gap:4px;padding:4px 6px 5px;max-height:none;overflow:visible;}
+  .ttabs{display:flex;gap:4px;}
+  .ttabs button{flex:1;padding:6px 3px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--sub);font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;}
+  .ttabs button.on{background:var(--brand);color:#fff;border-color:var(--brand);}
+  .triple .tcard{display:none;max-height:23vh;min-height:88px;padding:6px 8px;border-radius:9px;}
+  .triple.tab-macro .t-macro,.triple.tab-micro .t-micro,.triple.tab-symbol .t-symbol{display:flex;}
+  .triple.tab-symbol .t-symbol{overflow-y:auto;}
+  .tcard p{font-size:11.5px;line-height:1.5;}
+  .eq{font-size:12px;padding:3px 6px;}
+  .controls{padding:5px 7px 6px;gap:4px;padding-bottom:calc(6px + env(safe-area-inset-bottom));}
+  .btn{padding:6px 8px;font-size:11px;border-radius:8px;}
+  .btn.primary{padding:6px 10px;}
+  .ctlrow{gap:5px;}
+  .dosewrap{gap:6px;min-width:0;}
+  .dosewrap label{font-size:10px;}
+  .doseval{min-width:42px;font-size:11px;}
+  .spd{font-size:10px;gap:3px;}
+  .spd input{width:54px;}
+  .hint{font-size:9.5px;line-height:1.4;}
+  .drawer{max-height:82vh;border-radius:16px 16px 0 0;}
+  .gkin{font-size:12px;padding:8px;}
+  .drawer-body{padding:10px 12px;padding-bottom:calc(12px + env(safe-area-inset-bottom));}
+  .opt{padding:9px 10px;font-size:12.5px;}
+  .code{font-size:10.5px;padding:8px 10px;}
+}
+@media(max-width:380px){
+  .macro-panel{width:78px;}
+  .topbar h1{font-size:13px;}
+  .iconbtn{padding:0 5px;font-size:10.5px;height:30px;}
+  .phasechip b{font-size:8.8px;}
+  .ttabs button{font-size:10.5px;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <h1>化学沙盒</h1>
+    <button class="iconbtn" id="sceneBtn"><span class="lbl">场景: </span><span id="sceneName">石灰水</span></button>
+    <div class="spacer"></div>
+    <button class="iconbtn" id="predictBtn">先猜一猜</button>
+    <button class="iconbtn" id="ruleBtn">规则</button>
+    <button class="iconbtn" id="resetBtn">重置</button>
+  </div>
+
+  <div class="main">
+    <div class="stage">
+      <div class="panelbox macro-panel">
+        <div class="panel-title"><span>宏观</span><b id="macroTag">澄清</b></div>
+        <canvas id="macroCanvas"></canvas>
+      </div>
+      <div class="panelbox micro-panel">
+        <div class="phasebar" id="phasebar"></div>
+        <canvas id="microCanvas"></canvas>
+        <div class="legend-float" id="legend">
+          <div class="lg-head" id="lgHead">图例 ▸</div>
+          <div class="lg-body" id="lgBody"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="triple tab-micro" id="triple">
+      <div class="ttabs" id="ttabs">
+        <button data-tab="macro">① 现象</button>
+        <button data-tab="micro">② 微观</button>
+        <button data-tab="symbol">③ 符号与曲线</button>
+      </div>
+      <div class="tcard t-macro"><h4>① 现象</h4><p id="txtMacro"></p></div>
+      <div class="tcard t-micro"><h4>② 微观</h4><p id="txtMicro"></p></div>
+      <div class="tcard t-symbol"><h4>③ 符号与曲线</h4><div id="eqBox"></div><canvas id="curveCanvas"></canvas></div>
+    </div>
+
+    <div class="controls">
+      <div class="ctlrow">
+        <button class="btn primary" id="playBtn">▶ 通入</button>
+        <button class="btn" id="stepBtn">单步 +</button>
+        <button class="btn" id="backBtn">单步 −</button>
+        <div class="spd"><span>速度</span><input type="range" id="speed" min="0.3" max="2" step="0.1" value="0.3"><span id="speedVal">0.3×</span></div>
+      </div>
+      <div class="ctlrow">
+        <div class="dosewrap">
+          <label id="doseLabel">通入 CO₂</label>
+          <input type="range" id="dose" min="0" max="18" step="0.1" value="0">
+          <span class="doseval" id="doseVal">0.0 份</span>
+        </div>
+      </div>
+      <div class="hint" id="hint">拖动"通入量"看物质从少量到过量时产物如何转变；点"先猜一猜"再验证。</div>
+    </div>
+  </div>
+</div>
+
+<div class="drawer" id="drawer">
+  <div class="drawer-head"><h3 id="drawerTitle">先猜一猜</h3><button class="iconbtn" id="drawerClose">关闭</button></div>
+  <div class="drawer-body" id="drawerBody"></div>
+</div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const fmt=v=>(Math.round(v*10)/10).toFixed(1);
+
+/* ============ 场景定义：全部由 dose 解析计算 ============ */
+const SCENES={
+  lime:{
+    id:'lime', name:'石灰水', title:'CO₂ 通入澄清石灰水',
+    reagent:'CO₂', max:18, step:0.1, unit:6,
+    marks:[{v:0,t:'0'},{v:6,t:'恰好沉淀'},{v:12,t:'恰好溶解'},{v:18,t:'过量'}],
+    phases:['少量 · 生成沉淀','过量 · 沉淀溶解','再加 · 溶液酸化'],
+    colors:{'CO₂':'#d97706','Ca²⁺':'#0284c7','OH⁻':'#7c3aed','HCO₃⁻':'#ea580c','CaCO₃':'#475569','H₂CO₃':'#64748b'},
+    species:['Ca²⁺','OH⁻','HCO₃⁻','CaCO₃','H₂CO₃'],
+    solid:'CaCO₃',
+    calc(d){
+      const n=6; let ca,oh,prec,hco3,h2co3,phase;
+      if(d<=n){ca=n-d;oh=2*(n-d);prec=d;hco3=0;h2co3=0;phase=0;}
+      else if(d<=2*n){ca=d-n;oh=0;prec=2*n-d;hco3=2*(d-n);h2co3=0;phase=1;}
+      else{ca=n;oh=0;prec=0;hco3=2*n;h2co3=d-2*n;phase=2;}
+      const ph=phase===0?lerp(12.4,8.3,d/n):phase===1?lerp(8.3,8.0,(d-n)/n):lerp(8.0,5.6,clamp((d-2*n)/6,0,1));
+      return {
+        counts:{'Ca²⁺':ca,'OH⁻':oh,'HCO₃⁻':hco3,'CaCO₃':prec,'H₂CO₃':h2co3},
+        precip:prec, turbidity:prec/n, ph, phase,
+        macroTag:phase===0?(prec>0?'变浑浊':'澄清'):phase===1?'浑浊减弱':'重新澄清',
+        macro:phase===0
+          ? (d===0?'澄清石灰水，无色透明。':'生成白色沉淀，溶液变浑浊；沉淀随 CO₂ 增多而增加。')
+          : phase===1?'继续通入 CO₂，白色沉淀逐渐溶解，浑浊度下降。':'沉淀完全消失，溶液重新澄清（含 Ca(HCO₃)₂）。',
+        micro:phase===0
+          ? 'CO₂ 与 OH⁻ 结合成 CO₃²⁻，立刻和 Ca²⁺ 结合成 CaCO₃ 固体小颗粒，悬浮在水中。'
+          : phase===1?'CO₂ 与 CaCO₃、H₂O 反应生成可溶的 HCO₃⁻，固体颗粒一个个离开沉淀。':'溶液中主要是 Ca²⁺ 与 HCO₃⁻；多余的 CO₂ 溶于水形成 H₂CO₃。',
+        eqs:[
+          {t:'CO₂ + Ca²⁺ + 2OH⁻ → CaCO₃↓ + H₂O',on:phase===0,note:'少量 CO₂'},
+          {t:'CaCO₃ + CO₂ + H₂O → Ca²⁺ + 2HCO₃⁻',on:phase===1,note:'CO₂ 过量'},
+          {t:'CO₂ + H₂O ⇌ H₂CO₃',on:phase===2,note:'继续过量'}
+        ],
+        rule:[
+          '若 dose ≤ 6：Ca²⁺ + 2OH⁻ + CO₂ → CaCO₃↓ + H₂O',
+          '若 6 < dose ≤ 12：CaCO₃ + CO₂ + H₂O → Ca²⁺ + 2HCO₃⁻',
+          '若 dose > 12：CO₂ + H₂O ⇌ H₂CO₃（沉淀已全溶）'
+        ],
+        curve:{peak:6,end:12,max:18,label:'浑浊度'},
+        question:'继续向浑浊的石灰水中通入 CO₂，沉淀会怎样？',
+        options:['继续增多','保持不变','逐渐溶解直至消失'],answer:2,
+        why:'因为 CaCO₃ 能与过量 CO₂ 和水反应，生成可溶的 Ca(HCO₃)₂。所以"少量浑浊、过量澄清"是量变引起产物改变的典型例子。'
+      }
+    }
+  },
+  naoh:{
+    id:'naoh', name:'NaOH+CO₂', title:'CO₂ 通入 NaOH 溶液',
+    reagent:'CO₂', max:18, step:0.1, unit:6,
+    marks:[{v:0,t:'0'},{v:3,t:'恰好Na₂CO₃'},{v:6,t:'恰好NaHCO₃'},{v:18,t:'过量'}],
+    phases:['少量 · 生成 CO₃²⁻','较多 · 变 HCO₃⁻','过量 · 溶液酸化'],
+    colors:{'CO₂':'#d97706','Na⁺':'#2563eb','OH⁻':'#7c3aed','CO₃²⁻':'#059669','HCO₃⁻':'#ea580c','H₂CO₃':'#64748b'},
+    species:['Na⁺','OH⁻','CO₃²⁻','HCO₃⁻','H₂CO₃'], solid:null,
+    calc(d){
+      const n=6; let oh,co3,hco3,h2co3,phase;
+      if(d<=3){oh=n-2*d;co3=d;hco3=0;h2co3=0;phase=0;}
+      else if(d<=6){oh=0;co3=n-d;hco3=2*(d-3);h2co3=0;phase=1;}
+      else{oh=0;co3=0;hco3=n;h2co3=d-6;phase=2;}
+      const ph=phase===0?lerp(13.0,11.6,d/3):phase===1?lerp(11.6,8.3,(d-3)/3):lerp(8.3,5.6,clamp((d-6)/8,0,1));
+      return {
+        counts:{'Na⁺':n,'OH⁻':oh,'CO₃²⁻':co3,'HCO₃⁻':hco3,'H₂CO₃':h2co3},
+        precip:0, turbidity:0, ph, phase, pink:clamp((ph-8.2)/2,0,1),
+        macroTag:phase===0?'酚酞红':phase===1?'红色褪去':'无色',
+        macro:phase===0?'溶液显红色（酚酞），无沉淀，但离子已在改变。':phase===1?'红色逐渐变浅至褪去：CO₃²⁻ 正转化为 HCO₃⁻。':'酚酞无色；溶液主要为 NaHCO₃，过量 CO₂ 使 pH 继续下降。',
+        micro:phase===0?'CO₂ 消耗 OH⁻ 生成 CO₃²⁻，Na⁺ 始终旁观。':phase===1?'CO₃²⁻ 再与 CO₂、H₂O 结合，变成 2 个 HCO₃⁻。':'HCO₃⁻ 为主，多余 CO₂ 溶于水成为 H₂CO₃。',
+        eqs:[
+          {t:'CO₂ + 2OH⁻ → CO₃²⁻ + H₂O',on:phase===0,note:'CO₂ 少量'},
+          {t:'CO₃²⁻ + CO₂ + H₂O → 2HCO₃⁻',on:phase===1,note:'CO₂ 较多'},
+          {t:'CO₂ + H₂O ⇌ H₂CO₃',on:phase===2,note:'CO₂ 过量'}
+        ],
+        rule:[
+          '若 dose ≤ 3：CO₂ + 2OH⁻ → CO₃²⁻ + H₂O',
+          '若 3 < dose ≤ 6：CO₃²⁻ + CO₂ + H₂O → 2HCO₃⁻',
+          '若 dose > 6：CO₂ + H₂O ⇌ H₂CO₃'
+        ],
+        curve:{peak:3,end:6,max:18,label:'CO₃²⁻占比'},
+        question:'向 NaOH 溶液不断通入 CO₂，产物会一直都是 Na₂CO₃ 吗？',
+        options:['一直是 Na₂CO₃','先 Na₂CO₃，后变 NaHCO₃','直接生成 NaHCO₃'],answer:1,
+        why:'OH⁻ 充足时生成 CO₃²⁻；CO₂ 过量后 CO₃²⁻ 继续反应变成 HCO₃⁻。看不到沉淀，但离子种类确实变了——这正是三重表征要补上的一课。'
+      }
+    }
+  },
+  al:{
+    id:'al', name:'AlCl₃+NaOH', title:'向 AlCl₃ 溶液滴加 NaOH',
+    reagent:'NaOH', max:24, step:0.1, unit:4,
+    marks:[{v:0,t:'0'},{v:12,t:'恰好沉淀'},{v:16,t:'恰好溶解'},{v:24,t:'过量'}],
+    phases:['少量 · 生成沉淀','过量 · 沉淀溶解','再加 · OH⁻ 剩余'],
+    colors:{'NaOH':'#7c3aed','Al³⁺':'#db2777','OH⁻':'#7c3aed','Al(OH)₃':'#475569','[Al(OH)₄]⁻':'#16a34a'},
+    species:['Al³⁺','OH⁻','Al(OH)₃','[Al(OH)₄]⁻'], solid:'Al(OH)₃',
+    calc(d){
+      const n=4; let al,oh,prec,alo,phase;
+      if(d<=12){al=n-d/3;oh=0;prec=d/3;alo=0;phase=0;}
+      else if(d<=16){al=0;oh=0;prec=4-(d-12);alo=d-12;phase=1;}
+      else{al=0;oh=d-16;prec=0;alo=n;phase=2;}
+      const ph=phase===0?lerp(3.0,7.0,d/12):phase===1?lerp(7.0,10.5,(d-12)/4):lerp(10.5,13.5,clamp((d-16)/8,0,1));
+      return {
+        counts:{'Al³⁺':al,'OH⁻':oh,'Al(OH)₃':prec,'[Al(OH)₄]⁻':alo},
+        precip:prec, turbidity:prec/n, ph, phase,
+        macroTag:phase===0?'白色沉淀':phase===1?'沉淀溶解':'澄清',
+        macro:phase===0?'生成白色胶状沉淀 Al(OH)₃，逐渐增多。':phase===1?'继续滴加 NaOH，Al(OH)₃ 沉淀逐渐溶解。':'沉淀完全溶解，得到无色透明的 Na[Al(OH)₄] 溶液。',
+        micro:phase===0?'每个 Al³⁺ 结合 3 个 OH⁻，形成不溶的 Al(OH)₃。':phase===1?'Al(OH)₃ 再结合 1 个 OH⁻，变成可溶的 [Al(OH)₄]⁻。':'Al 以 [Al(OH)₄]⁻ 形式存在，过量 OH⁻ 留在溶液中。',
+        eqs:[
+          {t:'Al³⁺ + 3OH⁻ → Al(OH)₃↓',on:phase===0,note:'NaOH 少量'},
+          {t:'Al(OH)₃ + OH⁻ → [Al(OH)₄]⁻',on:phase===1,note:'NaOH 过量'},
+          {t:'OH⁻ 过量剩余',on:phase===2,note:'继续滴加'}
+        ],
+        rule:[
+          '若 dose ≤ 12：Al³⁺ + 3OH⁻ → Al(OH)₃↓',
+          '若 12 < dose ≤ 16：Al(OH)₃ + OH⁻ → [Al(OH)₄]⁻',
+          '若 dose > 16：OH⁻ 剩余，沉淀全溶'
+        ],
+        curve:{peak:12,end:16,max:24,label:'沉淀量'},
+        question:'继续滴加 NaOH，Al(OH)₃ 沉淀会一直增多吗？',
+        options:['一直增多','先增多后溶解','立刻溶解'],answer:1,
+        why:'Al(OH)₃ 是两性氢氧化物，过量强碱会把它溶解成 [Al(OH)₄]⁻。少量和过量，产物完全不同。'
+      }
+    }
+  }
+};
+const SCENE_ORDER=['lime','naoh','al','na2co3','agcl','hac','cr','febr2','fei2cl2','fehno3','naalo2hcl','so2naoh','so2lime','h2snaoh','na2co3hac','cunh3','alnh3'];
+const LABELS={'Ca²⁺':'Ca2+','OH⁻':'OH-','HCO₃⁻':'HCO3','CO₃²⁻':'CO3','H₂CO₃':'H2CO3','Na⁺':'Na+','Al³⁺':'Al3+','Al(OH)₃':'AlOH','[Al(OH)₄]⁻':'AlOH4','CaCO₃':'CaCO3'};
+
+/* ============ 反应机理：小粒子逐个结合（石灰水场景） ============
+   每一步只放 3-5 个粒子，原子位置从 start 平滑移到 end，新键亮起，
+   旧的键熄灭。通入量 dose 直接当时间轴：拖动滑块 = 逐帧看结合过程。 */
+const ELM={
+  H:{c:'#64748b',tc:'#ffffff',r:9},
+  C:{c:'#d97706',tc:'#0f172a',r:13},
+  O:{c:'#dc2626',tc:'#ffffff',r:11},
+  Ca:{c:'#0284c7',tc:'#ffffff',r:16},
+  Ag:{c:'#64748b',tc:'#ffffff',r:14},
+  Cl:{c:'#16a34a',tc:'#ffffff',r:12},
+  Cr:{c:'#d97706',tc:'#0f172a',r:14},
+  HA:{c:'#7c3aed',tc:'#ffffff',r:23,lab:'CH₃COOH',fs:8.6},
+  Ac:{c:'#ea580c',tc:'#0f172a',r:22,lab:'CH₃COO⁻',fs:8.6},
+  OHg:{c:'#9333ea',tc:'#ffffff',r:16,lab:'OH⁻',fs:10},
+  Wg:{c:'#0369a1',tc:'#ffffff',r:17,lab:'H₂O',fs:10},
+  Al:{c:'#db2777',tc:'#ffffff',r:15},
+  Fe:{c:'#e11d48',tc:'#ffffff',r:16},
+  Br:{c:'#c2410c',tc:'#ffffff',r:14},
+  N:{c:'#2563eb',tc:'#ffffff',r:13},
+  S:{c:'#ca8a04',tc:'#0f172a',r:14},
+  I:{c:'#7e22ce',tc:'#ffffff',r:14},
+  Na:{c:'#2563eb',tc:'#ffffff',r:14},
+  K:{c:'#7c3aed',tc:'#ffffff',r:15},
+  Cu:{c:'#0e7490',tc:'#ffffff',r:15},
+  Zn:{c:'#475569',tc:'#ffffff',r:14},
+  Si:{c:'#64748b',tc:'#ffffff',r:13},
+  NH3:{c:'#0891b2',tc:'#ffffff',r:17,lab:'NH₃',fs:9},
+  NH4:{c:'#0369a1',tc:'#ffffff',r:18,lab:'NH₄⁺',fs:8.2}
+};
+const ELM_NAME={H:'H 氢',C:'C 碳',O:'O 氧',Ca:'Ca 钙',Ag:'Ag 银',Cl:'Cl 氯',Cr:'Cr 铬',HA:'CH₃COOH',Ac:'CH₃COO⁻',OHg:'OH⁻',Wg:'H₂O',Al:'Al 铝',Fe:'Fe 铁',Br:'Br 溴',N:'N 氮',S:'S 硫',I:'I 碘',Na:'Na 钠',K:'K 钾',Cu:'Cu 铜',Zn:'Zn 锌',Si:'Si 硅',NH3:'NH₃ 氨分子',NH4:'NH₄⁺ 铵根'};
+const A=(id,el,x,y)=>({id,el,x,y});
+const B=(a,b,t)=>({a,b,t:t||'1'});
+const L=(t,at,dx,dy,c)=>({t,at,dx:dx||0,dy:dy||0,c:c||null});
+const AO=(id,el,x,y)=>Object.assign(A(id,el,x,y),{o:1}); // 本步内移动后消失
+const AI=(id,el,x,y)=>Object.assign(A(id,el,x,y),{i:1}); // 本步内从该位置淡入
+
+const L1S={atoms:[A('C1','C',.16,.42),A('O1','O',.09,.42),A('O2','O',.23,.42),A('O3','O',.50,.42),A('H1','H',.56,.42),A('O4','O',.78,.28),A('H2','H',.84,.28),A('Ca1','Ca',.26,.80)],
+  bonds:[B('C1','O1','2'),B('C1','O2','2'),B('O3','H1'),B('O4','H2')],
+  labels:[L('CO₂',['C1','O1','O2'],0,34),L('OH⁻',['O3','H1'],0,28),L('OH⁻',['O4','H2'],0,24),L('Ca²⁺',['Ca1'],0,30)]};
+const L1E={atoms:[A('C1','C',.34,.42),A('O1','O',.28,.35),A('O2','O',.34,.51),A('O3','O',.40,.35),A('H1','H',.46,.31),A('O4','O',.78,.28),A('H2','H',.84,.28),A('Ca1','Ca',.26,.80)],
+  bonds:[B('C1','O1'),B('C1','O2'),B('C1','O3'),B('O3','H1'),B('O4','H2')],
+  labels:[L('HCO₃⁻',['C1','O1','O2','O3','H1'],0,56),L('OH⁻',['O4','H2'],0,24),L('Ca²⁺',['Ca1'],0,30)]};
+
+const L2S=L1E;
+const L2E={atoms:[A('C1','C',.34,.42),A('O1','O',.27,.35),A('O2','O',.34,.51),A('O3','O',.41,.35),A('O4','O',.68,.42),A('H1','H',.62,.48),A('H2','H',.74,.48),A('Ca1','Ca',.26,.80)],
+  bonds:[B('C1','O1'),B('C1','O2'),B('C1','O3'),B('O4','H1'),B('O4','H2')],
+  labels:[L('CO₃²⁻',['C1','O1','O2','O3'],0,52),L('H₂O',['O4','H1','H2'],0,24),L('Ca²⁺',['Ca1'],0,30)]};
+
+const L3S=L2E;
+const L3E={atoms:[A('Ca1','Ca',.44,.52),A('C1','C',.60,.48),A('O1','O',.53,.41),A('O2','O',.60,.58),A('O3','O',.67,.41),A('O4','O',.86,.28),A('H1','H',.80,.34),A('H2','H',.92,.34)],
+  bonds:[B('C1','O1'),B('C1','O2'),B('C1','O3'),B('Ca1','O1','i'),B('Ca1','O2','i'),B('Ca1','O3','i'),B('O4','H1'),B('O4','H2')],
+  labels:[L('CaCO₃↓',['Ca1','C1','O1','O2','O3'],0,64),L('H₂O',['O4','H1','H2'],0,24)],
+  precip:['Ca1','C1','O1','O2','O3']};
+
+const L4S={atoms:L3E.atoms.concat([A('C2','C',.14,.30),A('O5','O',.08,.30),A('O6','O',.20,.30)]),
+  bonds:L3E.bonds.concat([B('C2','O5','2'),B('C2','O6','2')]),
+  labels:L3E.labels.concat([L('CO₂',['C2','O5','O6'],0,32)]),
+  precip:L3E.precip};
+const L4E={atoms:[A('Ca1','Ca',.44,.52),A('C1','C',.60,.48),A('O1','O',.53,.41),A('O2','O',.60,.58),A('O3','O',.67,.41),A('C2','C',.28,.30),A('O5','O',.21,.24),A('O6','O',.28,.40),A('O4','O',.35,.24),A('H1','H',.41,.20),A('H2','H',.60,.14)],
+  bonds:[B('C1','O1'),B('C1','O2'),B('C1','O3'),B('Ca1','O1','i'),B('Ca1','O2','i'),B('Ca1','O3','i'),B('C2','O5'),B('C2','O6'),B('C2','O4'),B('O4','H1')],
+  labels:[L('CaCO₃↓',['Ca1','C1','O1','O2','O3'],0,64),L('HCO₃⁻',['C2','O5','O6','O4','H1'],0,54),L('H⁺',['H2'],0,22,'#d97706')],
+  precip:['Ca1','C1','O1','O2','O3']};
+
+const L5S=L4E;
+const L5E={atoms:[A('Ca1','Ca',.20,.62),A('C1','C',.60,.48),A('O1','O',.53,.41),A('O2','O',.60,.58),A('O3','O',.67,.41),A('H2','H',.73,.37),A('C2','C',.28,.30),A('O5','O',.21,.24),A('O6','O',.28,.40),A('O4','O',.35,.24),A('H1','H',.41,.20)],
+  bonds:[B('C1','O1'),B('C1','O2'),B('C1','O3'),B('O3','H2'),B('C2','O5'),B('C2','O6'),B('C2','O4'),B('O4','H1')],
+  labels:[L('Ca²⁺',['Ca1'],0,30),L('HCO₃⁻',['C1','O1','O2','O3','H2'],0,58),L('HCO₃⁻',['C2','O5','O6','O4','H1'],0,54)]};
+
+const L6S={atoms:L5E.atoms.concat([A('C3','C',.14,.76),A('O8','O',.08,.76),A('O9','O',.20,.76),A('O7','O',.82,.76),A('H3','H',.76,.82),A('H4','H',.88,.82)]),
+  bonds:L5E.bonds.concat([B('C3','O8','2'),B('C3','O9','2'),B('O7','H3'),B('O7','H4')]),
+  labels:L5E.labels.concat([L('CO₂',['C3','O8','O9'],0,30),L('H₂O',['O7','H3','H4'],0,22)])};
+const L6E={atoms:L5E.atoms.concat([A('C3','C',.32,.76),A('O8','O',.25,.70),A('O9','O',.32,.86),A('O7','O',.39,.70),A('H4','H',.45,.66),A('H3','H',.60,.70)]),
+  bonds:L5E.bonds.concat([B('C3','O8'),B('C3','O9'),B('C3','O7'),B('O7','H4')]),
+  labels:[L('Ca²⁺',['Ca1'],0,30),L('HCO₃⁻',['C1','O1','O2','O3','H2'],0,58),L('HCO₃⁻',['C2','O5','O6','O4','H1'],0,54),L('HCO₃⁻',['C3','O8','O9','O7','H4'],0,56),L('H⁺',['H3'],0,22,'#d97706')]};
+
+const MECH_LIME={steps:[
+  {d0:0,d1:2,name:'① CO₂ 与 OH⁻ 结合',eq:'CO₂ + OH⁻ → HCO₃⁻',caption:'CO₂ 的碳原子与 OH⁻ 的氧原子成键，H 留在氧上，生成 HCO₃⁻。',start:L1S,end:L1E},
+  {d0:2,d1:4,name:'② HCO₃⁻ 把 H⁺ 交给 OH⁻',eq:'HCO₃⁻ + OH⁻ → CO₃²⁻ + H₂O',caption:'OH⁻ 夺走 HCO₃⁻ 上的 H⁺ 变成 H₂O，HCO₃⁻ 变成 CO₃²⁻。',start:L2S,end:L2E},
+  {d0:4,d1:6,name:'③ CO₃²⁻ 与 Ca²⁺ 结合',eq:'CO₃²⁻ + Ca²⁺ → CaCO₃↓',caption:'Ca²⁺ 与 CO₃²⁻ 结合，生成难溶的 CaCO₃，以白色沉淀析出。',start:L3S,end:L3E},
+  {d0:6,d1:8.5,name:'④ CO₂ 与水反应生成 H⁺',eq:'CO₂ + H₂O ⇌ H⁺ + HCO₃⁻',caption:'过量 CO₂ 与水结合：水的 O 连到碳上，脱下一个 H⁺。',start:L4S,end:L4E},
+  {d0:8.5,d1:12,name:'⑤ H⁺ 溶解沉淀',eq:'H⁺ + CaCO₃ → Ca²⁺ + HCO₃⁻',caption:'H⁺ 与沉淀中的 CO₃²⁻ 结合成 HCO₃⁻，Ca²⁺ 回到溶液，沉淀溶解。',start:L5S,end:L5E},
+  {d0:12,d1:18,name:'⑥ 过量 CO₂ 使溶液酸化',eq:'CO₂ + H₂O ⇌ H⁺ + HCO₃⁻',caption:'沉淀已溶解；继续通入的 CO₂ 与水反应生成 H⁺，溶液酸性增强（pH 下降）。',start:L6S,end:L6E}
+]};
+SCENES.lime.mech=MECH_LIME;
+
+/* ============ 新增场景一：沉淀溶解平衡 AgCl(s) ⇌ Ag⁺ + Cl⁻ ============ */
+const AG1S={atoms:[A('Ag1','Ag',.15,.60),A('Cl1','Cl',.27,.60),A('Cl2','Cl',.15,.78),A('Ag2','Ag',.27,.78),A('Ag3','Ag',.64,.34),A('Cl3','Cl',.74,.46),A('Ag4','Ag',.86,.56),A('Cl4','Cl',.92,.70)],
+  bonds:[B('Ag1','Cl1','i'),B('Ag1','Cl2','i'),B('Ag2','Cl1','i'),B('Ag2','Cl2','i')],
+  labels:[L('AgCl(s)',['Ag1','Cl1','Ag2','Cl2'],0,62),L('Ag⁺',['Ag3'],0,-22),L('Cl⁻',['Cl3'],0,22),L('Ag⁺',['Ag4'],0,-22),L('Cl⁻',['Cl4'],0,22)],
+  precip:['Ag1','Cl1','Ag2','Cl2']};
+const AG1E={atoms:[A('Ag1','Ag',.15,.60),A('Cl1','Cl',.27,.60),A('Ag2','Ag',.50,.64),A('Cl2','Cl',.40,.80),A('Ag3','Ag',.64,.34),A('Cl3','Cl',.74,.46),A('Ag4','Ag',.86,.56),A('Cl4','Cl',.92,.70)],
+  bonds:[B('Ag1','Cl1','i')],
+  labels:[L('AgCl(s)',['Ag1','Cl1'],0,36),L('Ag⁺',['Ag2'],0,-22),L('Cl⁻',['Cl2'],0,22),L('Ag⁺',['Ag3'],0,-22),L('Cl⁻',['Cl3'],0,22),L('Ag⁺',['Ag4'],0,-22),L('Cl⁻',['Cl4'],0,22)],
+  precip:['Ag1','Cl1']};
+
+const AG2S=AG1E;
+const AG2E={atoms:[A('Ag1','Ag',.15,.60),A('Cl1','Cl',.27,.60),A('Ag3','Ag',.27,.78),A('Cl3','Cl',.15,.78),A('Ag2','Ag',.50,.64),A('Cl2','Cl',.40,.80),A('Ag4','Ag',.86,.56),A('Cl4','Cl',.92,.70)],
+  bonds:[B('Ag1','Cl1','i'),B('Ag1','Cl3','i'),B('Ag3','Cl1','i'),B('Ag3','Cl3','i')],
+  labels:[L('AgCl(s)',['Ag1','Cl1','Ag3','Cl3'],0,62),L('Ag⁺',['Ag2'],0,-22),L('Cl⁻',['Cl2'],0,22),L('Ag⁺',['Ag4'],0,-22),L('Cl⁻',['Cl4'],0,22)],
+  precip:['Ag1','Cl1','Ag3','Cl3']};
+
+const AG3S=AG2E;
+const AG3E={atoms:AG2E.atoms.concat([AI('Na1','Na',.62,.24),AI('Cl5','Cl',.80,.28),AI('Cl6','Cl',.90,.36)]),
+  bonds:AG2E.bonds,
+  labels:AG2E.labels.concat([L('Na⁺',['Na1'],0,22),L('Cl⁻',['Cl6'],0,22)]),
+  precip:AG2E.precip};
+
+const AG4S=AG3E;
+const AG4E={atoms:[A('Ag1','Ag',.15,.60),A('Cl1','Cl',.27,.60),A('Cl3','Cl',.15,.78),A('Ag3','Ag',.27,.78),A('Ag4','Ag',.39,.60),A('Cl5','Cl',.39,.78),A('Cl6','Cl',.51,.60),A('Ag2','Ag',.51,.78),A('Cl2','Cl',.68,.82),A('Cl4','Cl',.92,.70),A('Na1','Na',.62,.24)],
+  bonds:[B('Ag1','Cl1','i'),B('Ag1','Cl3','i'),B('Ag3','Cl1','i'),B('Ag3','Cl3','i'),
+    B('Cl1','Ag4','i'),B('Ag4','Cl6','i'),B('Ag3','Cl5','i'),B('Cl5','Ag2','i'),
+    B('Ag1','Cl3','i'),B('Ag4','Cl5','i'),B('Cl6','Ag2','i')],
+  labels:[L('AgCl(s)',['Ag1','Cl1','Ag3','Cl3','Ag4','Cl5','Cl6','Ag2'],0,62),L('同离子效应',['Ag4'],0,-26,'#d97706'),L('Cl⁻',['Cl2'],0,22),L('Cl⁻',['Cl4'],0,22),L('Na⁺',['Na1'],0,22)],
+  precip:['Ag1','Cl1','Ag3','Cl3','Ag4','Cl5','Cl6','Ag2']};
+
+const AG5S=AG4E;
+const AG5E={atoms:AG4E.atoms.concat([AI('Cl7','Cl',.80,.22),AI('Cl8','Cl',.90,.36)]),
+  bonds:AG4E.bonds,
+  labels:AG4E.labels.concat([L('Cl⁻ 过量',['Cl8'],0,22)]),
+  precip:AG4E.precip};
+
+const MECH_AGCL={steps:[
+  {d0:0,d1:0.6,name:'① 溶解：AgCl 脱离固体表面',eq:'AgCl(s) ⇌ Ag⁺ + Cl⁻',caption:'固体表面的 Ag⁺ 和 Cl⁻ 离开晶格进入溶液，这就是溶解。写可逆符号 ⇌，因为同时还有离子回到固体表面（沉积）。',start:AG1S,end:AG1E},
+  {d0:0.6,d1:1.4,name:'② 沉积：Ag⁺、Cl⁻ 回到固体',eq:'Ag⁺ + Cl⁻ → AgCl(s)',caption:'溶液里的 Ag⁺、Cl⁻ 撞回表面重新结合成 AgCl。当溶解速率 = 沉积速率，达到动态平衡：v(溶解)=v(沉积)，Ksp = c(Ag⁺)·c(Cl⁻) 为常数。',start:AG2S,end:AG2E,dyn:true},
+  {d0:1.4,d1:2.2,name:'③ 加入 NaCl：Cl⁻ 进入溶液',eq:'NaCl → Na⁺ + Cl⁻',caption:'加入 NaCl，溶液中 c(Cl⁻) 增大，Q = c(Ag⁺)·c(Cl⁻) > Ksp，原来的平衡被打破，平衡将向逆反应方向移动。',start:AG3S,end:AG3E},
+  {d0:2.2,d1:3.6,name:'④ Cl⁻ 结合 Ag⁺：平衡逆向移动',eq:'Ag⁺ + Cl⁻ → AgCl↓',caption:'多出来的 Cl⁻ 与溶液中的 Ag⁺ 结合，重新析出 AgCl 固体：c(Ag⁺) 减小、沉淀增多。这就是同离子效应——加入含相同离子的电解质，使溶解平衡逆向移动。',start:AG4S,end:AG4E},
+  {d0:3.6,d1:6,name:'⑤ Cl⁻ 过量：Ag⁺ 几乎全部沉淀',eq:'Ksp = c(Ag⁺)·c(Cl⁻)（保持不变）',caption:'继续加 NaCl，c(Ag⁺) = Ksp / c(Cl⁻) 变得更小，Ag⁺ 几乎全部沉淀；但 Ksp 只随温度改变，同温下始终不变。',start:AG5S,end:AG5E}
+]};
+
+/* ============ 新增场景二：可逆电离 CH₃COOH ⇌ CH₃COO⁻ + H⁺ ============ */
+const HAC1S={atoms:[A('HA1','HA',.14,.40),A('HA2','HA',.36,.36),A('HA3','HA',.58,.40),A('HA4','HA',.80,.38)],bonds:[],labels:[]};
+const HAC1E={atoms:[A('Ac1','Ac',.14,.40),A('H1','H',.26,.46),A('HA2','HA',.36,.36),A('HA3','HA',.58,.40),A('HA4','HA',.80,.38)],
+  bonds:[],labels:[L('H⁺',['H1'],0,-20,'#d97706')]};
+
+const HAC2S={atoms:HAC1E.atoms.concat([A('OH1','OHg',.90,.20),A('Na1','Na',.62,.90)]),bonds:[],labels:HAC1E.labels};
+const HAC2E={atoms:[A('Ac1','Ac',.14,.40),A('Ac2','Ac',.36,.36),A('H2','H',.48,.46),A('HA3','HA',.58,.40),A('HA4','HA',.80,.38),A('W1','Wg',.22,.74),AO('H1','H',.26,.46),AO('OH1','OHg',.33,.42),A('Na1','Na',.62,.90)],
+  bonds:[],labels:[L('H⁺',['H2'],0,-20,'#d97706'),L('H⁺',['H1'],0,-20,'#d97706')]};
+
+const HAC3S={atoms:HAC2E.atoms.filter(a=>!a.o).concat([A('OH2','OHg',.92,.16),A('Na2','Na',.72,.90)]),bonds:[],labels:[L('H⁺',['H2'],0,-20,'#d97706')]};
+const HAC3E={atoms:[A('Ac1','Ac',.14,.40),A('Ac2','Ac',.36,.36),A('Ac3','Ac',.58,.40),A('H3','H',.70,.46),A('HA4','HA',.80,.38),A('W1','Wg',.22,.74),A('W2','Wg',.44,.74),AO('H2','H',.48,.46),AO('OH2','OHg',.55,.42),A('Na1','Na',.62,.90),A('Na2','Na',.72,.90)],
+  bonds:[],labels:[L('H⁺',['H3'],0,-20,'#d97706'),L('H⁺',['H2'],0,-20,'#d97706')]};
+
+const HAC4S={atoms:HAC3E.atoms.filter(a=>!a.o).concat([A('OH3','OHg',.92,.18),A('Na3','Na',.82,.90)]),bonds:[],labels:[L('H⁺',['H3'],0,-20,'#d97706')]};
+const HAC4E={atoms:[A('Ac1','Ac',.14,.40),A('Ac2','Ac',.36,.36),A('Ac3','Ac',.58,.40),A('Ac4','Ac',.80,.38),A('H4','H',.92,.46),A('W1','Wg',.22,.74),A('W2','Wg',.44,.74),A('W3','Wg',.66,.74),AO('H3','H',.70,.46),AO('OH3','OHg',.77,.42),A('Na1','Na',.62,.90),A('Na2','Na',.72,.90),A('Na3','Na',.82,.90)],
+  bonds:[],labels:[L('H⁺',['H4'],0,-20,'#d97706'),L('H⁺',['H3'],0,-20,'#d97706')]};
+
+const HAC5S={atoms:HAC4E.atoms.filter(a=>!a.o).concat([A('OH4','OHg',.97,.26),A('Na4','Na',.92,.90)]),bonds:[],labels:[L('H⁺',['H4'],0,-20,'#d97706')]};
+const HAC5E={atoms:[A('Ac1','Ac',.14,.40),A('Ac2','Ac',.36,.36),A('Ac3','Ac',.58,.40),A('Ac4','Ac',.80,.38),A('W1','Wg',.22,.74),A('W2','Wg',.44,.74),A('W3','Wg',.66,.74),A('W4','Wg',.88,.74),A('OH5','OHg',.94,.58),AO('H4','H',.92,.46),AO('OH4','OHg',.88,.42),A('Na1','Na',.62,.90),A('Na2','Na',.72,.90),A('Na3','Na',.82,.90),A('Na4','Na',.92,.90)],
+  bonds:[],labels:[]};
+
+const MECH_HAC={steps:[
+  {d0:0,d1:0.8,name:'① 醋酸部分电离',eq:'CH₃COOH ⇌ CH₃COO⁻ + H⁺',caption:'醋酸是弱酸：只有一小部分分子电离成 CH₃COO⁻ 和 H⁺，大部分仍以 CH₃COOH 分子形式存在（图中为便于观察，把电离比例放大了）。',start:HAC1S,end:HAC1E,dyn:true},
+  {d0:0.8,d1:2.0,name:'② 加 NaOH：OH⁻ 消耗 H⁺',eq:'CH₃COOH + OH⁻ → CH₃COO⁻ + H₂O',caption:'OH⁻ 找到 H⁺ 结合成 H₂O，c(H⁺) 下降，电离平衡向右移动：第二个 CH₃COOH 分子继续电离，pH 升高。',start:HAC2S,end:HAC2E},
+  {d0:2.0,d1:3.2,name:'③ 继续加碱：平衡持续右移',eq:'CH₃COOH + OH⁻ → CH₃COO⁻ + H₂O',caption:'每加入 1 个 OH⁻，就"拉走"1 个 H⁺，促使 1 个 CH₃COOH 分子继续电离；被中和的醋酸越来越多，CH₃COO⁻ 不断积累。',start:HAC3S,end:HAC3E},
+  {d0:3.2,d1:4.4,name:'④ 接近终点：只剩少数未电离',eq:'CH₃COOH + OH⁻ → CH₃COO⁻ + H₂O',caption:'继续滴加，剩余的 CH₃COOH 分子逐个电离。此时溶液近似缓冲体系，pH 随加入量缓慢上升。',start:HAC4S,end:HAC4E},
+  {d0:4.4,d1:6.0,name:'⑤ 终点与过量：全部转化为 CH₃COO⁻',eq:'CH₃COO⁻ + H₂O ⇌ CH₃COOH + OH⁻',caption:'恰好完全反应后，CH₃COOH 全部变成 CH₃COO⁻，它水解使溶液显碱性（酚酞变红，pH≈8.7）；再滴入的 OH⁻ 剩余，pH 迅速升高。',start:HAC5S,end:HAC5E}
+]};
+
+/* ============ 新增场景三：pH 调控 2CrO₄²⁻ + 2H⁺ ⇌ Cr₂O₇²⁻ + H₂O ============ */
+const CR1={
+  atoms:[A('Cr1','Cr',.30,.50),A('O1','O',.22,.40),A('O2','O',.22,.60),A('O3','O',.30,.34),A('O4','O',.38,.50),
+         A('Cr2','Cr',.66,.50),A('O5','O',.58,.40),A('O6','O',.58,.60),A('O7','O',.66,.66),A('O8','O',.74,.50),
+         A('OH1','OHg',.88,.24),A('K1','K',.07,.84),A('K2','K',.94,.82)],
+  bonds:[B('Cr1','O1'),B('Cr1','O2'),B('Cr1','O3'),B('Cr1','O4'),
+         B('Cr2','O5'),B('Cr2','O6'),B('Cr2','O7'),B('Cr2','O8')],
+  labels:[L('CrO₄²⁻',['Cr1','O1','O2','O3','O4'],0,68),L('CrO₄²⁻',['Cr2','O5','O6','O7','O8'],0,68)]
+};
+const CR2S={atoms:CR1.atoms.concat([A('H1','H',.62,.06)]),
+  bonds:CR1.bonds,labels:CR1.labels.concat([L('H⁺',['H1'],0,-20,'#d97706')])};
+const CR2E={atoms:CR1.atoms.filter(a=>a.id!=='OH1').concat([AO('OH1','OHg',.86,.25),AO('H1','H',.79,.24),A('W1','Wg',.80,.38)]),
+  bonds:CR1.bonds,labels:[L('CrO₄²⁻',['Cr1','O1','O2','O3','O4'],0,68),L('CrO₄²⁻',['Cr2','O5','O6','O7','O8'],0,68),L('H⁺',['H1'],0,-20,'#d97706')]};
+
+const CR3S={atoms:CR1.atoms.concat([A('W1','Wg',.82,.26),A('H2','H',.72,.12),A('H3','H',.86,.10)]),
+  bonds:CR1.bonds,
+  labels:[L('CrO₄²⁻',['Cr1','O1','O2','O3','O4'],0,68),L('CrO₄²⁻',['Cr2','O5','O6','O7','O8'],0,68),L('H⁺',['H2'],0,-20,'#d97706'),L('H⁺',['H3'],0,-20,'#d97706')]};
+const CR3E={atoms:[A('Cr1','Cr',.36,.52),A('O1','O',.28,.44),A('O2','O',.28,.62),A('O3','O',.36,.36),A('O4','O',.48,.52),
+    A('Cr2','Cr',.60,.52),A('O5','O',.55,.40),A('O6','O',.67,.46),A('O7','O',.62,.64),
+    A('W1','Wg',.93,.18),A('O8','O',.84,.72),AI('H2','H',.76,.66),AI('H3','H',.92,.68),A('K1','K',.07,.84),A('K2','K',.94,.82)],
+  bonds:[B('Cr1','O1'),B('Cr1','O2'),B('Cr1','O3'),B('Cr1','O4'),B('O4','Cr2'),
+         B('Cr2','O5'),B('Cr2','O6'),B('Cr2','O7'),B('O8','H2'),B('O8','H3')],
+  labels:[L('Cr₂O₇²⁻',['Cr1','Cr2','O1','O2','O3','O4','O5','O6','O7'],0,56),L('H₂O',['O8','H2','H3'],0,52)]};
+
+const CR4S=CR3E;
+const CR4E={atoms:CR3E.atoms.concat([AI('H4','H',.38,.12),AI('H5','H',.52,.12)]),
+  bonds:CR3E.bonds,
+  labels:CR3E.labels.concat([L('H⁺',['H4'],0,-20,'#d97706'),L('H⁺',['H5'],0,-20,'#d97706')])};
+
+const MECH_CR={steps:[
+  {d0:0,d1:1.2,name:'① 碱性条件：以 CrO₄²⁻ 为主（黄色）',eq:'2CrO₄²⁻ + 2H⁺ ⇌ Cr₂O₇²⁻ + H₂O',caption:'碱性溶液中 OH⁻ 很多、H⁺ 很少，平衡几乎完全在左边：铬以黄色的 CrO₄²⁻ 形式存在。',start:CR1,end:CR1,dyn:true},
+  {d0:1.2,d1:2.4,name:'② 加酸：先中和 OH⁻',eq:'H⁺ + OH⁻ → H₂O',caption:'滴入的 H⁺ 先与溶液中剩余的 OH⁻ 中和成 H₂O，pH 迅速下降；此时黄色的 CrO₄²⁻ 还没有明显改变。',start:CR2S,end:CR2E},
+  {d0:2.4,d1:4.5,name:'③ H⁺ 增多：平衡右移，变橙',eq:'2CrO₄²⁻ + 2H⁺ ⇌ Cr₂O₇²⁻ + H₂O',caption:'H⁺ 浓度增大，两个 CrO₄²⁻ 通过共用 1 个 O 连接成 Cr₂O₇²⁻，同时脱去 1 个 H₂O，溶液由黄变橙。',start:CR3S,end:CR3E},
+  {d0:4.5,d1:6.0,name:'④ 酸过量：以 Cr₂O₇²⁻ 为主（橙色）',eq:'Cr₂O₇²⁻ + 2OH⁻ → 2CrO₄²⁻ + H₂O（加碱逆转）',caption:'酸性越强，平衡越靠右，橙色越深；反过来加 OH⁻ 消耗 H⁺，平衡左移又变回黄色——平衡的位置由 c(H⁺) 即 pH 决定。',start:CR4S,end:CR4E}
+]};
+
+/* ---- 三个新场景的解析计算与配置 ---- */
+SCENES.agcl={
+  id:'agcl', name:'沉淀溶解', title:'沉淀溶解平衡 · AgCl', tag:'浓度 · 同离子效应 · Ksp',
+  reagent:'NaCl', dlabel:'加入 NaCl', playWord:'加入', max:6, step:0.05,
+  marks:[{v:0,t:'0'},{v:1.4,t:'平衡'},{v:3.6,t:'逆移'},{v:6,t:'过量'}],
+  ranges:['未加 NaCl · 动态平衡','加入 Cl⁻ · 平衡逆移','Cl⁻ 过量 · Ag⁺ 几乎沉淀'],
+  phases:['溶解 = 沉积（动态平衡）','加入 Cl⁻ · 平衡逆移','Cl⁻ 过量 · 同离子效应'],
+  colors:{'Ag⁺':'#64748b','Cl⁻':'#16a34a','AgCl':'#475569'}, species:[], solid:'AgCl',
+  calc(d){
+    const ag=1/(1+d), extra=1-ag, prec=1+5*extra, phase=d<1.4?0:d<3.6?1:2;
+    return {
+      counts:{}, precip:prec, turbidity:0, ph:7.0, phase,
+      macroTag: phase===0?'白色固体':phase===1?'固体增多':'Ag⁺ 极少',
+      macro: phase===0
+        ? '饱和 AgCl 溶液中，AgCl 固体与溶液里的 Ag⁺、Cl⁻ 共存：溶解与沉积同时进行、速率相等，溶液澄清，固体量不变。'
+        : phase===1?'加入 NaCl 后 c(Cl⁻) 增大，Ag⁺ 与 Cl⁻ 结合回固体，平衡向生成沉淀的方向移动，白色固体增多。'
+        : 'Cl⁻ 大量存在时 Ag⁺ 几乎全部被"压"回沉淀；Ksp = c(Ag⁺)·c(Cl⁻) 保持不变，c(Ag⁺) 变得极小。',
+      micro:'',
+      curve:{label:'c(Ag⁺) 相对值', xlabel:'加入 NaCl', ymin:0, ymax:1.1, fn:x=>1/(1+x), color:'#64748b'},
+      question:'向饱和 AgCl 溶液（含 AgCl 固体）中加入 NaCl 固体，溶液中 c(Ag⁺) 和 AgCl 沉淀分别怎样变化？',
+      options:['c(Ag⁺) 不变，沉淀不变','c(Ag⁺) 减小，沉淀增多','c(Ag⁺) 增大，沉淀溶解'],
+      answer:1,
+      why:'Cl⁻ 增多使 Q = c(Ag⁺)·c(Cl⁻) > Ksp，平衡 AgCl(s) ⇌ Ag⁺ + Cl⁻ 逆向移动，析出 AgCl；达到新平衡时 Ksp 不变，所以 c(Ag⁺) = Ksp / c(Cl⁻) 减小。这就是同离子效应。'
+    };
+  }
+};
+SCENES.agcl.mech=MECH_AGCL;
+
+function hacPH(d){
+  if(d<=0.02) return 2.9;
+  if(d<4.4){ const f=clamp(d/4.4,0.02,0.945); return Math.min(6.0, 4.74+Math.log10(f/(1-f))); }
+  if(d<4.9) return lerp(6.0,8.7,(d-4.4)/0.5);
+  return lerp(8.7,12.2,clamp((d-4.9)/1.1,0,1));
+}
+SCENES.hac={
+  id:'hac', name:'醋酸电离', title:'可逆电离 · 醋酸与 NaOH', tag:'加碱 · 平衡右移 · pH 曲线',
+  reagent:'NaOH', dlabel:'加入 NaOH', playWord:'滴加', max:6, step:0.05,
+  marks:[{v:0,t:'0'},{v:0.8,t:'平衡'},{v:4.4,t:'终点'},{v:6,t:'过量'}],
+  ranges:['未加碱 · 部分电离','加碱消耗 H⁺ · 平衡右移','全部转化为 CH₃COO⁻'],
+  phases:['部分电离 · 电离平衡','加碱消耗 H⁺ · 平衡右移','终点 · 全部电离 / 碱过量'],
+  colors:{'CH₃COOH':'#7c3aed','CH₃COO⁻':'#ea580c','H⁺':'#d97706'}, species:[], solid:null,
+  calc(d){
+    const ph=hacPH(d), phase=d<0.8?0:d<4.4?1:2, pink=clamp((ph-8.2)/0.7,0,1);
+    return {
+      counts:{}, precip:0, turbidity:0, ph, phase, pink,
+      macroTag: pink>.2?'酚酞变红':(ph<3.4?'无色 · 酸性':'无色 · 缓冲'),
+      macro: phase===0
+        ? '醋酸是弱酸：只有一小部分分子电离，溶液里既有大量 CH₃COOH 分子，也有少量 H⁺ 和 CH₃COO⁻（电离平衡）。'
+        : phase===1?'滴入 NaOH：OH⁻ 消耗 H⁺ 生成 H₂O，c(H⁺) 减小，电离平衡向右移动，更多 CH₃COOH 分子继续电离。'
+        : '恰好中和后全部变成 CH₃COO⁻，它水解使溶液显碱性（酚酞变红，pH≈8.7）；继续滴入的 OH⁻ 剩余，pH 迅速升高。',
+      micro:'',
+      curve:{label:'pH（滴定曲线）', xlabel:'加入 NaOH', ymin:0, ymax:14, fn:hacPH, color:'#0284c7'},
+      question:'向醋酸溶液中不断滴入 NaOH，醋酸的电离平衡怎样移动？',
+      options:['向左移动，醋酸更难电离','向右移动，更多醋酸分子电离','不移动'],
+      answer:1,
+      why:'OH⁻ 消耗 H⁺ 使 c(H⁺) 减小，根据勒夏特列原理，平衡 CH₃COOH ⇌ CH₃COO⁻ + H⁺ 向正反应方向移动；加碱相当于"把 H⁺ 拉走"，醋酸不断电离，直到全部转化为 CH₃COO⁻。'
+    };
+  }
+};
+SCENES.hac.mech=MECH_HAC;
+
+function crPH(d){
+  if(d<=1.2) return lerp(12.5,10.8,d/1.2);
+  if(d<=2.4) return lerp(10.8,7.2,(d-1.2)/1.2);
+  if(d<=4.5) return lerp(7.2,4.0,(d-2.4)/2.1);
+  return lerp(4.0,1.8,clamp((d-4.5)/1.5,0,1));
+}
+SCENES.cr={
+  id:'cr', name:'pH·铬酸', title:'pH 调控 · CrO₄²⁻ ⇌ Cr₂O₇²⁻', tag:'H⁺ 浓度 · 平衡移动 · 颜色',
+  reagent:'H₂SO₄', dlabel:'滴加稀硫酸', playWord:'滴加', max:6, step:0.05,
+  marks:[{v:0,t:'0'},{v:1.2,t:'碱'},{v:4.5,t:'酸'},{v:6,t:'过量'}],
+  ranges:['碱性 · 黄色','中和 OH⁻ 后 · 开始转化','酸性 · 橙色'],
+  phases:['碱性 · 黄色 CrO₄²⁻','加酸 · 平衡右移','酸性 · 橙色 Cr₂O₇²⁻'],
+  colors:{'CrO₄²⁻':'#ca8a04','Cr₂O₇²⁻':'#ea580c'}, species:[], solid:null,
+  calc(d){
+    const ph=crPH(d), fdi=clamp(1/(1+Math.pow(10,ph-6.3)),0.015,0.985), phase=d<1.2?0:d<4.5?1:2;
+    const r=Math.round(lerp(250,249,fdi)),g=Math.round(lerp(204,115,fdi)),b=Math.round(lerp(21,22,fdi));
+    return {
+      counts:{}, precip:0, turbidity:0, ph, phase,
+      macroColor:'rgba('+r+','+g+','+b+',.62)',
+      macroTag: fdi>0.6?'橙色':(fdi<0.35?'黄色':'黄 → 橙'),
+      macro: phase===0
+        ? '碱性溶液（Na₂CrO₄）中，铬以黄色 CrO₄²⁻ 形式存在：H⁺ 太少，平衡 2CrO₄²⁻ + 2H⁺ ⇌ Cr₂O₇²⁻ + H₂O 几乎完全在左边。'
+        : phase===1?(fdi<0.5?'滴入稀硫酸先中和溶液中的 OH⁻，pH 下降；随后 H⁺ 开始使平衡右移，溶液由黄向橙过渡。':'H⁺ 浓度增大，两个 CrO₄²⁻ 结合成橙色的 Cr₂O₇²⁻，平衡明显右移，颜色变橙。')
+        : '酸性条件下主要以橙色的 Cr₂O₇²⁻ 存在；若加入 OH⁻ 中和 H⁺，平衡左移，颜色又会变回黄色。',
+      micro:'',
+      curve:{label:'pH', xlabel:'滴加稀硫酸', ymin:0, ymax:14, fn:crPH, color:'#ea580c'},
+      question:'向黄色的 Na₂CrO₄ 溶液中逐滴加入稀硫酸，溶液颜色会怎样变化？',
+      options:['一直保持黄色','由黄色逐渐变为橙色','由橙色逐渐变为黄色'],
+      answer:1,
+      why:'2CrO₄²⁻（黄）+ 2H⁺ ⇌ Cr₂O₇²⁻（橙）+ H₂O。加酸使 c(H⁺) 增大，平衡右移显橙色；反过来加碱消耗 H⁺，平衡左移又变回黄色——这就是 pH 对平衡位置的调控。'
+    };
+  }
+};
+SCENES.cr.mech=MECH_CR;
+
+/* ================= NaOH + CO₂ 分步机理 ================= */
+const N1S={atoms:[A('C1','C',.16,.42),A('O1','O',.09,.42),A('O2','O',.23,.42),A('O3','O',.50,.44),A('H1','H',.56,.44),A('O4','O',.80,.30),A('H2','H',.86,.30)],
+  bonds:[B('C1','O1','2'),B('C1','O2','2'),B('O3','H1'),B('O4','H2')],
+  labels:[L('CO₂',['C1','O1','O2'],0,34),L('OH⁻',['O3','H1'],0,28),L('OH⁻',['O4','H2'],0,24)]};
+const N1E={atoms:[A('C1','C',.32,.44),A('O1','O',.25,.37),A('O2','O',.32,.54),A('O3','O',.40,.37),A('H1','H',.46,.32),A('O4','O',.80,.30),A('H2','H',.86,.30)],
+  bonds:[B('C1','O1'),B('C1','O2'),B('C1','O3'),B('O3','H1'),B('O4','H2')],
+  labels:[L('HCO₃⁻',['C1','O1','O2','O3','H1'],0,58),L('OH⁻',['O4','H2'],0,24)]};
+const N2S=N1E;
+const N2E={atoms:[A('C1','C',.30,.46),A('O1','O',.22,.38),A('O2','O',.30,.60),A('O3','O',.39,.38),A('O4','O',.62,.44),A('H1','H',.56,.50),A('H2','H',.69,.50)],
+  bonds:[B('C1','O1'),B('C1','O2'),B('C1','O3'),B('O4','H1'),B('O4','H2')],
+  labels:[L('CO₃²⁻',['C1','O1','O2','O3'],0,54),L('H₂O',['O4','H1','H2'],0,26)]};
+const N3S={atoms:N2E.atoms.concat([A('C2','C',.82,.28),A('O5','O',.75,.28),A('O6','O',.89,.28)]),
+  bonds:N2E.bonds.concat([B('C2','O5','2'),B('C2','O6','2')]),
+  labels:N2E.labels.concat([L('CO₂',['C2','O5','O6'],0,34)])};
+const N3E={atoms:[A('C1','C',.30,.46),A('O1','O',.22,.38),A('O2','O',.30,.60),A('O3','O',.39,.38),
+    A('C2','C',.68,.44),A('O4','O',.60,.36),A('H1','H',.54,.32),A('O5','O',.76,.50),A('H2','H',.82,.54),A('O6','O',.68,.30)],
+  bonds:[B('C1','O1'),B('C1','O2'),B('C1','O3'),B('C2','O4'),B('C2','O5'),B('C2','O6','2'),B('O4','H1'),B('O5','H2')],
+  labels:[L('CO₃²⁻',['C1','O1','O2','O3'],0,54),L('H₂CO₃',['C2','O4','O5','O6','H1','H2'],0,60)]};
+const N4S=N3E;
+const N4E={atoms:[A('C1','C',.30,.46),A('O1','O',.22,.38),A('O2','O',.30,.60),A('O3','O',.39,.38),A('H2','H',.45,.34),
+    A('C2','C',.68,.44),A('O4','O',.60,.36),A('H1','H',.54,.32),A('O5','O',.76,.50),A('O6','O',.68,.30)],
+  bonds:[B('C1','O1'),B('C1','O2'),B('C1','O3'),B('O3','H2'),B('C2','O4'),B('C2','O5'),B('C2','O6'),B('O4','H1')],
+  labels:[L('HCO₃⁻',['C1','O1','O2','O3','H2'],0,56),L('HCO₃⁻',['C2','O4','O5','O6','H1'],0,52)]};
+const N5S={atoms:N4E.atoms.concat([A('C3','C',.50,.18),A('O7','O',.43,.18),A('O8','O',.57,.18),A('O9','O',.50,.80),A('H3','H',.44,.85),A('H4','H',.56,.85)]),
+  bonds:N4E.bonds.concat([B('C3','O7','2'),B('C3','O8','2'),B('O9','H3'),B('O9','H4')]),
+  labels:[L('HCO₃⁻',['C1','O1','O2','O3','H2'],0,56),L('HCO₃⁻',['C2','O4','O5','O6','H1'],0,52),L('CO₂',['C3','O7','O8'],0,32),L('H₂O',['O9','H3','H4'],0,24)]};
+const N5E={atoms:N4E.atoms.concat([A('C3','C',.50,.66),A('O7','O',.42,.58),A('H3','H',.36,.54),A('O8','O',.58,.74),A('O9','O',.50,.80),A('H4','H',.56,.85)]),
+  bonds:N4E.bonds.concat([B('C3','O7'),B('C3','O8','2'),B('C3','O9'),B('O7','H3'),B('O9','H4')]),
+  labels:[L('HCO₃⁻',['C1','O1','O2','O3','H2'],0,56),L('HCO₃⁻',['C2','O4','O5','O6','H1'],0,52),L('H₂CO₃',['C3','O7','O8','O9','H3','H4'],0,56)]};
+const N6S=N5E;
+const N6E={atoms:[A('C1','C',.30,.46),A('O1','O',.22,.38),A('O2','O',.30,.60),A('O3','O',.39,.38),A('H2','H',.45,.34),
+    A('C2','C',.68,.44),A('O4','O',.60,.36),A('H1','H',.54,.32),A('O5','O',.76,.50),A('O6','O',.68,.30),
+    A('C3','C',.48,.68),A('O7','O',.40,.60),A('H3','H',.34,.56),A('O8','O',.55,.76),A('O9','O',.47,.82),A('H4','H',.78,.52)],
+  bonds:[B('C1','O1'),B('C1','O2'),B('C1','O3'),B('O3','H2'),B('C2','O4'),B('C2','O5'),B('C2','O6'),B('O4','H1'),
+    B('C3','O7'),B('C3','O8'),B('C3','O9'),B('O7','H3')],
+  labels:[L('HCO₃⁻',['C1','O1','O2','O3','H2'],0,56),L('HCO₃⁻',['C2','O4','O5','O6','H1'],0,52),L('HCO₃⁻',['C3','O7','O8','O9','H3'],0,56),L('H⁺',['H4'],0,-18,'#d97706')]};
+const MECH_NAOH={steps:[
+  {d0:0,d1:1.5,name:'① CO₂ 与 OH⁻ 结合成 HCO₃⁻',eq:'CO₂ + OH⁻ → HCO₃⁻',caption:'CO₂ 的碳原子与 OH⁻ 的氧原子成键，H 仍连在氧上，生成 HCO₃⁻。',start:N1S,end:N1E},
+  {d0:1.5,d1:3,name:'② HCO₃⁻ 把 H⁺ 交给第二个 OH⁻',eq:'HCO₃⁻ + OH⁻ → CO₃²⁻ + H₂O',caption:'另一个 OH⁻ 夺走 HCO₃⁻ 上的 H⁺ 生成 H₂O，HCO₃⁻ 变成 CO₃²⁻；净反应 CO₂ + 2OH⁻ → CO₃²⁻ + H₂O。',start:N2S,end:N2E},
+  {d0:3,d1:4.5,name:'③ 继续通入：CO₂ 溶于水生成 H₂CO₃',eq:'CO₂ + H₂O ⇌ H₂CO₃',caption:'CO₃²⁻ 已生成；继续通入的 CO₂ 与 H₂O 结合，C 连上水的 O，一个 H 转到 CO₂ 的氧上，形成 H₂CO₃。',start:N3S,end:N3E},
+  {d0:4.5,d1:6,name:'④ H₂CO₃ 把 H⁺ 交给 CO₃²⁻',eq:'H₂CO₃ + CO₃²⁻ → 2HCO₃⁻',caption:'H₂CO₃ 的一个 H⁺ 转移给 CO₃²⁻：CO₃²⁻ 变成 HCO₃⁻，H₂CO₃ 失去 H⁺ 也变成 HCO₃⁻，总共生成 2 个 HCO₃⁻（总式 CO₃²⁻ + CO₂ + H₂O → 2HCO₃⁻）。',start:N4S,end:N4E},
+  {d0:6,d1:11,name:'⑤ 继续通入：多余 CO₂ 溶解成 H₂CO₃',eq:'CO₂ + H₂O ⇌ H₂CO₃',caption:'HCO₃⁻ 已为主；继续通入的 CO₂ 不再与 HCO₃⁻ 反应，而是溶于水生成 H₂CO₃。',start:N5S,end:N5E},
+  {d0:11,d1:18,name:'⑥ H₂CO₃ 部分电离，溶液变酸',eq:'H₂CO₃ ⇌ H⁺ + HCO₃⁻',caption:'H₂CO₃ 是弱酸，部分电离出 H⁺，溶液 pH 下降（酚酞仍无色）。',start:N6S,end:N6E}
+]};
+MECH_NAOH.spectators=[{el:'Na',n:2}];
+SCENES.naoh.mech=MECH_NAOH;
+
+/* ================= AlCl₃ + NaOH 分步机理 ================= */
+const AL1S={atoms:[A('Al1','Al',.50,.42),A('O1','O',.12,.26),A('H1','H',.06,.26),A('O2','O',.14,.62),A('H2','H',.08,.66),A('O3','O',.86,.56),A('H3','H',.92,.60)],
+  bonds:[B('O1','H1'),B('O2','H2'),B('O3','H3')],
+  labels:[L('Al³⁺',['Al1'],0,28),L('OH⁻',['O1','H1'],0,22),L('OH⁻',['O2','H2'],0,22),L('OH⁻',['O3','H3'],0,22)]};
+const AL1E={atoms:[A('Al1','Al',.50,.44),A('O1','O',.43,.34),A('H1','H',.37,.30),A('O2','O',.43,.55),A('H2','H',.37,.59),A('O3','O',.58,.44),A('H3','H',.64,.44)],
+  bonds:[B('Al1','O1'),B('Al1','O2'),B('Al1','O3'),B('O1','H1'),B('O2','H2'),B('O3','H3')],
+  labels:[L('Al(OH)₃↓',['Al1','O1','O2','O3','H1','H2','H3'],0,62)],precip:['Al1','O1','O2','O3','H1','H2','H3']};
+const AL2S={atoms:AL1E.atoms.concat([A('O4','O',.86,.24),A('H4','H',.92,.24)]),
+  bonds:AL1E.bonds.concat([B('O4','H4')]),
+  labels:AL1E.labels.concat([L('OH⁻',['O4','H4'],0,22)]),precip:AL1E.precip};
+const AL2E={atoms:[A('Al1','Al',.50,.44),A('O1','O',.42,.33),A('H1','H',.36,.29),A('O2','O',.42,.55),A('H2','H',.36,.59),
+    A('O3','O',.58,.55),A('H3','H',.64,.59),A('O4','O',.58,.33),A('H4','H',.64,.29)],
+  bonds:[B('Al1','O1'),B('Al1','O2'),B('Al1','O3'),B('Al1','O4'),B('O1','H1'),B('O2','H2'),B('O3','H3'),B('O4','H4')],
+  labels:[L('[Al(OH)₄]⁻',['Al1','O1','O2','O3','O4','H1','H2','H3','H4'],0,62)]};
+const AL3S={atoms:AL2E.atoms,bonds:AL2E.bonds,labels:AL2E.labels};
+const AL3E={atoms:[A('Al1','Al',.50,.44),A('O1','O',.42,.33),A('H1','H',.36,.29),A('O2','O',.42,.55),A('H2','H',.36,.59),
+    A('O3','O',.58,.55),A('H3','H',.64,.59),A('O4','O',.58,.33),A('H4','H',.64,.29),
+    AI('O5','O',.16,.34),AI('H5','H',.22,.34),AI('O6','O',.82,.68),AI('H6','H',.88,.68)],
+  bonds:[B('Al1','O1'),B('Al1','O2'),B('Al1','O3'),B('Al1','O4'),B('O1','H1'),B('O2','H2'),B('O3','H3'),B('O4','H4'),B('O5','H5'),B('O6','H6')],
+  labels:[L('[Al(OH)₄]⁻',['Al1','O1','O2','O3','O4','H1','H2','H3','H4'],0,62),L('OH⁻ 过量',['O5','H5'],0,24),L('OH⁻ 过量',['O6','H6'],0,24)]};
+const MECH_AL={steps:[
+  {d0:0,d1:12,name:'① Al³⁺ 与 3 个 OH⁻ 结合成 Al(OH)₃',eq:'Al³⁺ + 3OH⁻ → Al(OH)₃↓',caption:'每个 Al³⁺ 结合 3 个 OH⁻（O 与 Al 成键），生成不溶于水的 Al(OH)₃，以白色胶状沉淀析出。',start:AL1S,end:AL1E},
+  {d0:12,d1:16,name:'② 继续滴加：沉淀与 OH⁻ 反应溶解',eq:'Al(OH)₃ + OH⁻ → [Al(OH)₄]⁻',caption:'Al(OH)₃ 再结合 1 个 OH⁻，Al 周围有 4 个 OH，变成可溶的 [Al(OH)₄]⁻，白色沉淀逐渐溶解。',start:AL2S,end:AL2E},
+  {d0:16,d1:24,name:'③ NaOH 过量：OH⁻ 剩余，沉淀全溶',eq:'Al³⁺ + 4OH⁻ → [Al(OH)₄]⁻（OH⁻ 过量）',caption:'沉淀已完全溶解，得到无色澄清的 Na[Al(OH)₄] 溶液；继续滴入的 NaOH 使溶液中 OH⁻ 过量，显强碱性。',start:AL3S,end:AL3E}
+]};
+MECH_AL.spectators=[{el:'Na',n:3},{el:'Cl',n:3}];
+SCENES.al.mech=MECH_AL;
+Object.assign(SCENES.lime,{ranges:['0 → 6 份 · 生成 CaCO₃','6 → 12 份 · 沉淀溶解','12 → 18 份 · CO₂ 过量']});
+Object.assign(SCENES.naoh,{ranges:['0 → 3 份 · 生成 CO₃²⁻','3 → 6 份 · 转为 HCO₃⁻','6 → 18 份 · 溶于水变酸']});
+Object.assign(SCENES.al,{ranges:['0 → 12 份 · 生成 Al(OH)₃','12 → 16 份 · 沉淀溶解','16 → 24 份 · OH⁻ 过量']});
+
+/* ================= 高考经典一：Na₂CO₃ + 稀盐酸（互滴） ================= */
+const NC1S={atoms:[A('C1','C',.34,.44),A('O1','O',.26,.35),A('O2','O',.34,.56),A('O3','O',.43,.36),A('H1','H',.86,.26)],
+  bonds:[B('C1','O1'),B('C1','O2'),B('C1','O3')],
+  labels:[L('CO₃²⁻',['C1','O1','O2','O3'],0,54),L('H⁺',['H1'],0,-18,'#d97706')]};
+const NC1E={atoms:[A('C1','C',.34,.44),A('O1','O',.26,.35),A('O2','O',.33,.57),A('O3','O',.43,.36),A('H1','H',.49,.32)],
+  bonds:[B('C1','O1'),B('C1','O2'),B('C1','O3'),B('O3','H1')],
+  labels:[L('HCO₃⁻',['C1','O1','O2','O3','H1'],0,56)]};
+const NC2S={atoms:NC1E.atoms.concat([A('H2','H',.80,.38)]),bonds:NC1E.bonds,
+  labels:NC1E.labels.concat([L('H⁺',['H2'],0,-18,'#d97706')])};
+const NC2E={atoms:[A('C1','C',.30,.30),A('O1','O',.22,.30),A('O2','O',.38,.30),A('O3','O',.64,.58),A('H1','H',.58,.64),A('H2','H',.70,.64)],
+  bonds:[B('C1','O1','2'),B('C1','O2','2'),B('O3','H1'),B('O3','H2')],
+  labels:[L('CO₂',['C1','O1','O2'],0,-26),L('H₂O',['O3','H1','H2'],0,26)]};
+const NC3S={atoms:NC2E.atoms.concat([A('C2','C',.24,.66),A('O4','O',.16,.58),A('O5','O',.24,.78),A('O6','O',.34,.62),A('H3','H',.40,.58),A('H4','H',.80,.58)]),
+  bonds:NC2E.bonds.concat([B('C2','O4'),B('C2','O5'),B('C2','O6'),B('O6','H3')]),
+  labels:NC2E.labels.concat([L('HCO₃⁻',['C2','O4','O5','O6','H3'],0,48),L('H⁺',['H4'],0,-18,'#d97706')])};
+const NC3E={atoms:[A('C1','C',.30,.30),A('O1','O',.22,.30),A('O2','O',.38,.30),A('O3','O',.64,.58),A('H1','H',.58,.64),A('H2','H',.70,.64),
+    A('C2','C',.24,.62),A('O4','O',.16,.62),A('O5','O',.32,.62),A('O6','O',.80,.70),A('H3','H',.74,.76),A('H4','H',.86,.76)],
+  bonds:[B('C1','O1','2'),B('C1','O2','2'),B('O3','H1'),B('O3','H2'),B('C2','O4','2'),B('C2','O5','2'),B('O6','H3'),B('O6','H4')],
+  labels:[L('CO₂',['C1','O1','O2'],0,-26),L('H₂O',['O3','H1','H2'],0,-26),L('CO₂',['C2','O4','O5'],0,-24),L('H₂O',['O6','H3','H4'],0,24)]};
+const NC4S={atoms:NC3E.atoms.concat([A('H5','H',.94,.24)]),bonds:NC3E.bonds,
+  labels:NC3E.labels.concat([L('H⁺',['H5'],0,-18,'#d97706')])};
+const NC4E={atoms:NC3E.atoms.concat([A('H5','H',.84,.40)]),bonds:NC3E.bonds,
+  labels:NC3E.labels.concat([L('H⁺',['H5'],0,-18,'#d97706')])};
+const MECH_NA2CO3={steps:[
+  {d0:0,d1:2.5,name:'① H⁺ 少量：先与 CO₃²⁻ 结合成 HCO₃⁻',eq:'CO₃²⁻ + H⁺ → HCO₃⁻',caption:'滴入的 H⁺ 先被 CO₃²⁻ “抢走”生成 HCO₃⁻；这个阶段没有 CO₂ 生成，所以看不到气泡。',start:NC1S,end:NC1E},
+  {d0:2.5,d1:3.75,name:'② 继续滴加：HCO₃⁻ 与 H⁺ 生成 CO₂',eq:'HCO₃⁻ + H⁺ → H₂O + CO₂↑',caption:'CO₃²⁻ 全部变成 HCO₃⁻ 后，再滴入的 H⁺ 才与 HCO₃⁻ 反应：H 与 OH 结合成 H₂O，剩下 CO₂ 逸出，开始出现气泡。',start:NC2S,end:NC2E},
+  {d0:3.75,d1:5,name:'③ 继续滴加：持续放出 CO₂',eq:'HCO₃⁻ + H⁺ → H₂O + CO₂↑',caption:'另一个 HCO₃⁻ 同样与 H⁺ 反应，CO₂ 不断逸出；此时溶液中 HCO₃⁻ 逐渐减少。',start:NC3S,end:NC3E},
+  {d0:5,d1:8,name:'④ 盐酸过量：气泡停止，H⁺、Cl⁻ 剩余',eq:'CO₃²⁻ + 2H⁺ → CO₂↑ + H₂O（总式）',caption:'HCO₃⁻ 已全部反应完，继续滴入的 H⁺、Cl⁻ 留在溶液中不再产生气泡。反过来把 Na₂CO₃ 滴入盐酸，则一开始就会看到气泡。',start:NC4S,end:NC4E}
+]};
+SCENES.na2co3={
+  id:'na2co3', name:'Na₂CO₃+HCl', title:'Na₂CO₃ 溶液逐滴加入盐酸', tag:'互滴顺序 · 先无气泡后气泡 · 高考高频',
+  reagent:'HCl', dlabel:'滴加稀盐酸', playWord:'滴加', max:8, step:0.05,
+  marks:[{v:0,t:'0'},{v:2.5,t:'恰好 HCO₃⁻'},{v:5,t:'恰好 CO₂'},{v:8,t:'过量'}],
+  ranges:['0 → 2.5 份 · 无气泡','2.5 → 5 份 · 产生气泡','5 → 8 份 · 气泡停止'],
+  phases:['① H⁺ 少量 · 生成 HCO₃⁻','② 继续滴加 · 放出 CO₂','③ 盐酸过量 · 气泡停止'],
+  colors:{'H⁺':'#dc2626','CO₃²⁻':'#059669','HCO₃⁻':'#ea580c','CO₂':'#475569','H₂O':'#0284c7','Cl⁻':'#16a34a'},
+  species:[], solid:null, gasColor:'#475569',
+  calc(d){
+    const phase=d<2.5?0:d<5?1:2;
+    const ph=phase===0?lerp(11.5,8.3,d/2.5):phase===1?lerp(8.3,4.0,(d-2.5)/2.5):lerp(4.0,1.4,clamp((d-5)/3,0,1));
+    const bubble=phase===1?clamp((d-2.5)/0.6,0,1):0;
+    return {
+      counts:{}, precip:0, turbidity:0, ph, phase, bubble,
+      macroTag:phase===0?'无气泡':phase===1?'产生气泡':'气泡停止',
+      macro:phase===0
+        ? '逐滴加入稀盐酸：CO₃²⁻ 先与 H⁺ 结合成 HCO₃⁻，没有气体生成，试管里看不到气泡。'
+        : phase===1?'继续滴加：HCO₃⁻ 与 H⁺ 结合生成 H₂CO₃，分解成 H₂O 和 CO₂ 逸出，液体中开始持续冒气泡。'
+        : '盐酸过量：HCO₃⁻ 已全部反应，气泡停止；溶液中 H⁺、Cl⁻ 剩余，呈酸性。',
+      micro:'',
+      curve:{label:'产生 CO₂ 的量',xlabel:'滴加稀盐酸',ymin:0,ymax:2.8,fn:d=>d<=2.5?0:Math.min(2.5,d-2.5),color:'#475569'},
+      question:'向 Na₂CO₃ 溶液中逐滴加入稀盐酸，开始时为什么没有气泡？',
+      options:['因为 H⁺ 先与 CO₃²⁻ 反应生成 HCO₃⁻','因为盐酸与 Na₂CO₃ 不反应','因为生成的 CO₂ 全部溶解在水中'],answer:0,
+      why:'开始时 H⁺ 先与 CO₃²⁻ 反应：CO₃²⁻ + H⁺ → HCO₃⁻，不产生气体；等 CO₃²⁻ 全部转化为 HCO₃⁻ 后，再滴入的 H⁺ 才与 HCO₃⁻ 反应放出 CO₂。反过来把 Na₂CO₃ 滴入盐酸，则一开始就产生气泡。'
+    };
+  }
+};
+MECH_NA2CO3.spectators=[{el:'Na',n:2},{el:'Cl',n:1}];
+SCENES.na2co3.mech=MECH_NA2CO3;
+SCENES.na2co3.exam='高考高频：Na₂CO₃ 与稀盐酸互滴，现象不同（向 Na₂CO₃ 中滴酸先无气泡后有气泡；向酸中滴 Na₂CO₃ 立即有气泡）。少量 H⁺ 只生成 HCO₃⁻，过量 H⁺ 才放出 CO₂。';
+
+/* ================= 高考经典二：FeBr₂ + Cl₂（先后顺序） ================= */
+const FBS={atoms:[A('Fe1','Fe',.14,.34),A('Fe2','Fe',.14,.66),A('Br1','Br',.32,.22),A('Br2','Br',.32,.40),A('Br3','Br',.32,.62),A('Br4','Br',.32,.80),A('Cl1','Cl',.80,.30),A('Cl2','Cl',.90,.30)],
+  bonds:[B('Cl1','Cl2')],
+  labels:[L('Fe²⁺',['Fe1'],0,26),L('Fe²⁺',['Fe2'],0,26),L('Br⁻',['Br1'],0,-24),L('Cl₂',['Cl1','Cl2'],0,26)]};
+const FBE={atoms:[A('Fe1','Fe',.24,.34),A('Fe2','Fe',.24,.66),A('Br1','Br',.32,.22),A('Br2','Br',.32,.40),A('Br3','Br',.32,.62),A('Br4','Br',.32,.80),A('Cl1','Cl',.64,.28),A('Cl2','Cl',.64,.58)],
+  bonds:[],
+  labels:[L('Fe³⁺',['Fe1'],0,26),L('Fe³⁺',['Fe2'],0,26),L('Br⁻',['Br1'],0,-24),L('Cl⁻',['Cl1'],0,22),L('Cl⁻',['Cl2'],0,22)]};
+const F2S={atoms:FBE.atoms.concat([A('Cl3','Cl',.82,.42),A('Cl4','Cl',.92,.42)]),bonds:[B('Cl3','Cl4')],
+  labels:FBE.labels.concat([L('Cl₂',['Cl3','Cl4'],0,26)])};
+const F2E={atoms:[A('Fe1','Fe',.24,.34),A('Fe2','Fe',.24,.66),A('Br1','Br',.54,.30),A('Br2','Br',.64,.30),A('Br3','Br',.32,.62),A('Br4','Br',.32,.80),A('Cl3','Cl',.60,.54),A('Cl4','Cl',.60,.74)],
+  bonds:[B('Br1','Br2')],
+  labels:[L('Fe³⁺',['Fe1'],0,26),L('Fe³⁺',['Fe2'],0,26),L('Br₂',['Br1','Br2'],0,-26,'#ea580c'),L('Br⁻',['Br3'],0,22),L('Cl⁻',['Cl3'],26,0)]};
+const F3S={atoms:F2E.atoms.concat([A('Cl5','Cl',.84,.58),A('Cl6','Cl',.94,.58)]),bonds:F2E.bonds.concat([B('Cl5','Cl6')]),
+  labels:F2E.labels.concat([L('Cl₂',['Cl5','Cl6'],0,26)])};
+const F3E={atoms:[A('Fe1','Fe',.24,.34),A('Fe2','Fe',.24,.66),A('Br1','Br',.54,.26),A('Br2','Br',.64,.26),A('Br3','Br',.54,.74),A('Br4','Br',.64,.74),A('Cl5','Cl',.78,.46),A('Cl6','Cl',.78,.66)],
+  bonds:[B('Br1','Br2'),B('Br3','Br4')],
+  labels:[L('Fe³⁺',['Fe1'],0,26),L('Fe³⁺',['Fe2'],0,26),L('Br₂',['Br1','Br2'],0,-26,'#ea580c'),L('Br₂',['Br3','Br4'],0,26,'#ea580c'),L('Cl⁻',['Cl5'],26,0)]};
+const F4S={atoms:F3E.atoms.concat([A('Cl7','Cl',.90,.12),A('Cl8','Cl',.97,.12)]),bonds:F3E.bonds.concat([B('Cl7','Cl8')]),
+  labels:F3E.labels.concat([L('Cl₂ 过量',['Cl7','Cl8'],0,-22)])};
+const F4E={atoms:[A('Fe1','Fe',.24,.34),A('Fe2','Fe',.24,.66),A('Br1','Br',.54,.26),A('Br2','Br',.64,.26),A('Br3','Br',.54,.74),A('Br4','Br',.64,.74),A('Cl5','Cl',.78,.46),A('Cl6','Cl',.78,.66),A('Cl7','Cl',.80,.30),A('Cl8','Cl',.88,.24)],
+  bonds:[B('Br1','Br2'),B('Br3','Br4'),B('Cl7','Cl8')],
+  labels:[L('Fe³⁺',['Fe1'],0,26),L('Fe³⁺',['Fe2'],0,26),L('Br₂',['Br1','Br2'],0,-26,'#ea580c'),L('Br₂',['Br3','Br4'],0,26,'#ea580c'),L('Cl⁻',['Cl5'],26,0),L('Cl₂ 过量',['Cl7','Cl8'],0,-22)]};
+const MECH_FEBR2={steps:[
+  {d0:0,d1:2,name:'① Cl₂ 少量：先氧化 Fe²⁺',eq:'2Fe²⁺ + Cl₂ → 2Fe³⁺ + 2Cl⁻',caption:'Cl₂ 得到电子，先氧化还原性更强的 Fe²⁺ 生成 Fe³⁺；Br⁻ 暂时不反应（Br⁻ 留在溶液中，图中不逐个标出）。',start:FBS,end:FBE},
+  {d0:2,d1:3,name:'② Fe²⁺ 反应完：Br⁻ 开始被氧化',eq:'2Br⁻ + Cl₂ → Br₂ + 2Cl⁻',caption:'Fe²⁺ 全部变成 Fe³⁺ 后，继续通入的 Cl₂ 才氧化 Br⁻：两个 Br⁻ 结合成 Br₂，溶液开始出现橙黄色。上一步生成的 Cl⁻ 略去。',start:F2S,end:F2E},
+  {d0:3,d1:4,name:'③ 继续通入：另一部分 Br⁻ 被氧化',eq:'2Br⁻ + Cl₂ → Br₂ + 2Cl⁻',caption:'继续通入 Cl₂，剩余的 Br⁻ 也被氧化成 Br₂；Br₂ 溶于水使溶液颜色加深。',start:F3S,end:F3E},
+  {d0:4,d1:6,name:'④ Cl₂ 过量：Fe²⁺、Br⁻ 全部被氧化',eq:'2Fe²⁺ + 4Br⁻ + 3Cl₂ → 2Fe³⁺ + 2Br₂ + 6Cl⁻',caption:'Cl₂ 足量时 Fe²⁺ 和 Br⁻ 都被氧化。由 FeBr₂ 中 Fe²⁺:Br⁻ = 1:2 配平，得总反应（Cl⁻ 略去）；继续通入的 Cl₂ 剩余。',start:F4S,end:F4E}
+]};
+SCENES.febr2={
+  id:'febr2', name:'FeBr₂+Cl₂', title:'FeBr₂ 溶液通入 Cl₂（先后顺序）', tag:'还原性 Fe²⁺>Br⁻ · 先强后弱 · 高考经典',
+  reagent:'Cl₂', dlabel:'通入 Cl₂', playWord:'通入', max:6, step:0.05,
+  marks:[{v:0,t:'0'},{v:2,t:'Fe²⁺ 完'},{v:4,t:'Br⁻ 完'},{v:6,t:'过量'}],
+  ranges:['0 → 2 份 · 先氧化 Fe²⁺','2 → 4 份 · 再氧化 Br⁻','4 → 6 份 · Cl₂ 过量'],
+  phases:['① Cl₂ 少量 · 先氧化 Fe²⁺','② 继续通入 · Br⁻ 被氧化','③ Cl₂ 过量 · 全部氧化'],
+  colors:{'Fe²⁺':'#16a34a','Fe³⁺':'#d97706','Br⁻':'#ea580c','Br₂':'#ea580c','Cl₂':'#65a30d','Cl⁻':'#16a34a'},
+  species:[], solid:null, gasColor:'#65a30d',
+  calc(d){
+    const phase=d<2?0:d<4?1:2;
+    let r,g,b,al=.42;
+    if(phase===0){const t=d/2;r=Math.round(lerp(134,251,t));g=Math.round(lerp(239,191,t));b=Math.round(lerp(172,36,t));}
+    else if(phase===1){const t=(d-2)/2;r=Math.round(lerp(251,249,t));g=Math.round(lerp(191,115,t));b=Math.round(lerp(36,22,t));al=.48;}
+    else{r=249;g=115;b=22;al=.56;}
+    return {
+      counts:{}, precip:0, turbidity:0, ph:null, phase, bubble:0,
+      macroColor:'rgba('+r+','+g+','+b+','+al+')',
+      macroTag:phase===0?'浅绿 → 黄':phase===1?'黄色加深':'橙黄色',
+      macro:phase===0
+        ? '通入少量 Cl₂：还原性更强的 Fe²⁺ 先被氧化为 Fe³⁺，溶液由浅绿色变为黄色；Br⁻ 暂时没有反应。'
+        : phase===1?'继续通入 Cl₂：Fe²⁺ 已反应完，Br⁻ 开始被氧化成 Br₂，Br₂ 溶于水使溶液呈橙黄色。'
+        : 'Cl₂ 过量：Fe²⁺、Br⁻ 全部被氧化为 Fe³⁺ 和 Br₂，溶液呈较深的橙黄色。',
+      micro:'',
+      curve:{label:'Br⁻ 被氧化的比例',xlabel:'通入 Cl₂',ymin:0,ymax:1.08,fn:d=>d<=2?0:clamp((d-2)/2,0,1),color:'#ea580c'},
+      question:'向 FeBr₂ 溶液中通入少量 Cl₂，先被氧化的是（  ）',
+      options:['Br⁻','Fe²⁺','两者同时被氧化'],answer:1,
+      why:'还原性 Fe²⁺ > Br⁻，Cl₂ 是强氧化剂时按“先强后弱”反应：少量 Cl₂ 先氧化 Fe²⁺ 生成 Fe³⁺；Fe²⁺ 反应完后，过量的 Cl₂ 才氧化 Br⁻ 生成 Br₂。'
+    };
+  }
+};
+SCENES.febr2.mech=MECH_FEBR2;
+SCENES.febr2.exam='高考经典：含 a mol FeBr₂ 的溶液中通入 x mol Cl₂——x≤0.5a 时只氧化 Fe²⁺；x 介于 0.5a 与 1.5a 之间时 Fe²⁺ 全部氧化、Br⁻ 部分氧化；x≥1.5a 时 Br⁻ 也全部氧化。';
+
+/* ================= 高考经典三：Fe + 稀 HNO₃（Fe 少量/过量） ================= */
+const FN1S={atoms:[A('Fe1','Fe',.24,.48),A('N1','N',.62,.24),A('O1','O',.55,.18),A('O2','O',.69,.18),A('O3','O',.62,.32),
+    A('H1','H',.62,.58),A('H2','H',.70,.66),A('H3','H',.80,.58),A('H4','H',.88,.66)],
+  bonds:[B('N1','O1','2'),B('N1','O2'),B('N1','O3')],
+  labels:[L('Fe',['Fe1'],0,26),L('NO₃⁻',['N1','O1','O2','O3'],0,56),L('4H⁺',['H1','H2','H3','H4'],0,42,'#d97706')]};
+const FN1E={atoms:[A('Fe1','Fe',.34,.48),A('N1','N',.64,.26),A('O1','O',.60,.38),A('O2','O',.68,.62),A('H1','H',.62,.68),A('H2','H',.74,.68),A('O3','O',.86,.62),A('H3','H',.80,.68),A('H4','H',.92,.68)],
+  bonds:[B('N1','O1','2'),B('O2','H1'),B('O2','H2'),B('O3','H3'),B('O3','H4')],
+  labels:[L('Fe³⁺',['Fe1'],0,26),L('NO↑',['N1','O1'],34,0,'#475569'),L('H₂O',['O2','H1','H2'],0,26),L('H₂O',['O3','H3','H4'],0,-26)]};
+const FN2S={atoms:FN1E.atoms.concat([A('Fe2','Fe',.14,.28),A('Fe3','Fe',.14,.68)]),bonds:FN1E.bonds,
+  labels:FN1E.labels.concat([L('Fe³⁺',['Fe2'],0,26),L('Fe',['Fe3'],0,26)])};
+const FN2E={atoms:[A('Fe1','Fe',.46,.28),A('Fe2','Fe',.40,.72),A('Fe3','Fe',.18,.46),A('N1','N',.64,.24),A('O1','O',.60,.36),A('O2','O',.68,.62),A('H1','H',.62,.68),A('H2','H',.74,.68),A('O3','O',.86,.62),A('H3','H',.80,.68),A('H4','H',.92,.68)],
+  bonds:FN1E.bonds,
+  labels:[L('Fe²⁺',['Fe1'],0,26),L('Fe²⁺',['Fe2'],0,26),L('Fe²⁺',['Fe3'],0,-26),L('NO↑',['N1','O1'],34,0,'#475569'),L('H₂O',['O2','H1','H2'],0,26),L('H₂O',['O3','H3','H4'],0,-26)]};
+const FN3S={atoms:FN2E.atoms.concat([A('Fe4','Fe',.56,.82)]),bonds:FN2E.bonds,
+  labels:FN2E.labels.concat([L('Fe 剩余',['Fe4'],0,24)])};
+const FN3E={atoms:[A('Fe1','Fe',.32,.34),A('Fe2','Fe',.32,.64),A('Fe3','Fe',.48,.48),A('Fe4','Fe',.68,.80),A('N1','N',.64,.24),A('O1','O',.60,.36),A('O2','O',.68,.62),A('H1','H',.62,.68),A('H2','H',.74,.68),A('O3','O',.86,.62),A('H3','H',.80,.68),A('H4','H',.92,.68)],
+  bonds:FN2E.bonds,
+  labels:[L('Fe²⁺',['Fe1'],0,26),L('Fe²⁺',['Fe2'],0,26),L('Fe²⁺',['Fe3'],0,26),L('Fe 剩余',['Fe4'],0,24),L('NO↑',['N1','O1'],34,0,'#475569'),L('H₂O',['O2','H1','H2'],0,26),L('H₂O',['O3','H3','H4'],0,-26)]};
+const MECH_FEHNO3={steps:[
+  {d0:0,d1:2,name:'① Fe 少量：稀硝酸过量，生成 Fe³⁺',eq:'Fe + 4H⁺ + NO₃⁻ → Fe³⁺ + NO↑ + 2H₂O',caption:'铁粉先与过量的稀硝酸反应：Fe 失去 3 个电子变成 Fe³⁺，NO₃⁻ 被还原为无色的 NO 气体（遇空气变红棕色）；溶液变黄色。',start:FN1S,end:FN1E},
+  {d0:2,d1:4,name:'② 继续加铁：Fe 把 Fe³⁺ 还原成 Fe²⁺',eq:'Fe + 2Fe³⁺ → 3Fe²⁺',caption:'酸已消耗完，继续加入的铁粉与溶液中的 Fe³⁺ 反应：Fe 被氧化为 Fe²⁺，Fe³⁺ 被还原为 Fe²⁺，溶液由黄色变为浅绿色（此步不放出气体）。',start:FN2S,end:FN2E},
+  {d0:4,d1:6,name:'③ Fe 过量：溶液中主要是 Fe²⁺，铁粉剩余',eq:'3Fe + 8H⁺ + 2NO₃⁻ → 3Fe²⁺ + 2NO↑ + 4H₂O（Fe 过量）',caption:'铁粉过量时，最终产物是浅绿色的 Fe²⁺，多余的铁粉沉在底部不再反应。对比：Fe 少量（酸过量）时产物是 Fe³⁺。',start:FN3S,end:FN3E}
+]};
+SCENES.fehno3={
+  id:'fehno3', name:'Fe+稀HNO₃', title:'铁与稀硝酸（Fe 少量 / 过量）', tag:'强氧化性酸 · Fe 过量转 Fe²⁺ · 高考高频',
+  reagent:'Fe', dlabel:'加入铁粉', playWord:'加入', max:6, step:0.05,
+  marks:[{v:0,t:'0'},{v:2,t:'酸过量·Fe³⁺'},{v:4,t:'Fe 过量·Fe²⁺'},{v:6,t:'Fe 剩余'}],
+  ranges:['0 → 2 份 · Fe³⁺（黄色）','2 → 4 份 · 黄色变浅绿','4 → 6 份 · Fe²⁺（浅绿），铁剩余'],
+  phases:['① Fe 少量 · 酸过量，生成 Fe³⁺','② 继续加 Fe · Fe³⁺ 被还原','③ Fe 过量 · 全部为 Fe²⁺，铁剩余'],
+  colors:{'Fe':'#e11d48','Fe³⁺':'#d97706','Fe²⁺':'#16a34a','NO':'#475569','H⁺':'#dc2626','NO₃⁻':'#2563eb'},
+  species:[], solid:null, gasColor:'#475569',
+  calc(d){
+    const phase=d<2?0:d<4?1:2;
+    let r,g,b;
+    if(phase===0){r=251;g=191;b=36;}
+    else if(phase===1){const t=(d-2)/2;r=Math.round(lerp(251,134,t));g=Math.round(lerp(191,239,t));b=Math.round(lerp(36,172,t));}
+    else{r=134;g=239;b=172;}
+    return {
+      counts:{}, precip:0, turbidity:0, ph:null, phase, bubble:phase===0?1:0,
+      macroColor:'rgba('+r+','+g+','+b+',.42)',
+      macroTag:phase===0?'溶液变黄':phase===1?'黄色变浅绿':'浅绿色',
+      macro:phase===0
+        ? '铁粉少量，稀硝酸过量：Fe 被氧化为 Fe³⁺，NO₃⁻ 被还原为无色 NO 气体逸出，溶液变黄。'
+        : phase===1?'继续加入铁粉：过量的 Fe 把 Fe³⁺ 还原为 Fe²⁺（Fe + 2Fe³⁺ → 3Fe²⁺），溶液黄色逐渐变浅，最后呈浅绿色，没有气体产生。'
+        : '铁粉过量：酸已耗尽，溶液中主要是浅绿色的 Fe²⁺，多余的铁粉沉在底部不再反应。',
+      micro:'',
+      curve:{label:'Fe³⁺ 占比（示意）',xlabel:'加入铁粉',ymin:0,ymax:1.1,fn:d=>d<2?d/2:(d<4?1-(d-2)/2:0),color:'#d97706'},
+      question:'向稀硝酸中逐渐加入铁粉，溶液颜色如何变化？',
+      options:['始终无色','先变黄，后变浅绿色','先变浅绿色，后变黄'],answer:1,
+      why:'Fe 少量时硝酸过量，Fe 被氧化为 Fe³⁺，溶液呈黄色并放出 NO；Fe 过量时，过量的 Fe 把 Fe³⁺ 还原为 Fe²⁺，溶液变为浅绿色。'
+    };
+  }
+};
+SCENES.fehno3.mech=MECH_FEHNO3;
+SCENES.fehno3.exam='高考高频：Fe 与稀硝酸——Fe 少量（酸过量）：Fe + 4H⁺ + NO₃⁻ → Fe³⁺ + NO↑ + 2H₂O；Fe 过量：3Fe + 8H⁺ + 2NO₃⁻ → 3Fe²⁺ + 2NO↑ + 4H₂O。注意产物中 Fe 的价态由“谁过量”决定。';
+
+/* ================= 高考经典四：Na[Al(OH)₄] + HCl（少量/过量） ================= */
+const NA1S={atoms:[A('Al1','Al',.40,.46),A('O1','O',.34,.32),A('H1','H',.28,.28),A('O2','O',.34,.56),A('H2','H',.28,.60),
+    A('O3','O',.50,.34),A('H3','H',.56,.30),A('O4','O',.50,.56),A('H4','H',.56,.60),A('H5','H',.84,.44)],
+  bonds:[B('Al1','O1'),B('Al1','O2'),B('Al1','O3'),B('Al1','O4'),B('O1','H1'),B('O2','H2'),B('O3','H3'),B('O4','H4')],
+  labels:[L('[Al(OH)₄]⁻',['Al1','O1','O2','O3','O4','H1','H2','H3','H4'],0,90),L('H⁺',['H5'],0,-18,'#d97706')]};
+const NA1E={atoms:[A('Al1','Al',.34,.44),A('O1','O',.27,.34),A('H1','H',.21,.30),A('O2','O',.27,.53),A('H2','H',.21,.57),
+    A('O3','O',.43,.38),A('H3','H',.49,.34),A('O4','O',.80,.22),A('H4','H',.74,.28),A('H5','H',.86,.28)],
+  bonds:[B('Al1','O1'),B('Al1','O2'),B('Al1','O3'),B('O1','H1'),B('O2','H2'),B('O3','H3'),B('O4','H4'),B('O4','H5')],
+  labels:[L('Al(OH)₃↓',['Al1','O1','O2','O3','H1','H2','H3'],0,96),L('H₂O',['O4','H4','H5'],0,-26)],precip:['Al1','O1','O2','O3','H1','H2','H3']};
+const NA2S={atoms:NA1E.atoms.concat([A('H6','H',.72,.46),A('H7','H',.82,.56),A('H8','H',.90,.44)]),
+  bonds:NA1E.bonds,
+  labels:NA1E.labels.concat([L('3H⁺',['H6','H7','H8'],0,26,'#d97706')]),precip:NA1E.precip};
+const NA2E={atoms:[A('Al1','Al',.34,.44),A('O1','O',.54,.26),A('H1','H',.48,.22),A('H6','H',.60,.22),
+    A('O2','O',.54,.52),A('H2','H',.48,.48),A('H7','H',.60,.48),A('O3','O',.54,.76),A('H3','H',.48,.72),A('H8','H',.60,.72)],
+  bonds:[B('O1','H1'),B('O1','H6'),B('O2','H2'),B('O2','H7'),B('O3','H3'),B('O3','H8')],
+  labels:[L('Al³⁺',['Al1'],0,26),L('H₂O',['O1','H1','H6'],44,0),L('H₂O',['O2','H2','H7'],44,0),L('H₂O',['O3','H3','H8'],44,0)]};
+const NA3S={atoms:NA2E.atoms,bonds:NA2E.bonds,labels:NA2E.labels};
+const NA3E={atoms:NA2E.atoms.concat([AI('H9','H',.72,.34)]),bonds:NA2E.bonds,
+  labels:NA2E.labels.concat([L('H⁺ 过量',['H9'],0,-18,'#d97706')])};
+const MECH_NAALO2HCL={steps:[
+  {d0:0,d1:2,name:'① H⁺ 少量：[Al(OH)₄]⁻ 结合 H⁺ 生成沉淀',eq:'[Al(OH)₄]⁻ + H⁺ → Al(OH)₃↓ + H₂O',caption:'H⁺ 结合 [Al(OH)₄]⁻ 中的一个 OH⁻ 形成 H₂O，剩下的部分变成不溶于水的 Al(OH)₃，出现白色沉淀。',start:NA1S,end:NA1E},
+  {d0:2,d1:4,name:'② 继续滴加：Al(OH)₃ 与 H⁺ 反应溶解',eq:'Al(OH)₃ + 3H⁺ → Al³⁺ + 3H₂O',caption:'继续加入的 H⁺ 与 Al(OH)₃ 反应：3 个 OH 分别结合 3 个 H⁺ 变成 3 个 H₂O，Al(OH)₃ 逐渐溶解，生成 Al³⁺。生成的 H₂O 略去。',start:NA2S,end:NA2E},
+  {d0:4,d1:6,name:'③ 盐酸过量：沉淀全溶，H⁺ 剩余',eq:'[Al(OH)₄]⁻ + 4H⁺ → Al³⁺ + 4H₂O（H⁺ 过量）',caption:'沉淀完全溶解，溶液含 Al³⁺；继续滴入的盐酸使 H⁺ 过量。总反应为 [Al(OH)₄]⁻ + 4H⁺ → Al³⁺ + 4H₂O。',start:NA3S,end:NA3E}
+]};
+function naalo2PH(d){
+  if(d<=2) return lerp(12.0,8.0,d/2);
+  if(d<4) return lerp(8.0,3.5,(d-2)/2);
+  return lerp(3.5,1.5,clamp((d-4)/2,0,1));
+}
+SCENES.naalo2hcl={
+  id:'naalo2hcl', name:'NaAlO₂+HCl', title:'Na[Al(OH)₄] 溶液滴加盐酸（少量 / 过量）', tag:'两性 · 酸过量沉淀溶解 · 高考高频',
+  reagent:'HCl', dlabel:'滴加稀盐酸', playWord:'滴加', max:6, step:0.05,
+  marks:[{v:0,t:'0'},{v:2,t:'恰好沉淀'},{v:4,t:'恰好溶解'},{v:6,t:'过量'}],
+  ranges:['0 → 2 份 · 生成 Al(OH)₃↓','2 → 4 份 · 沉淀溶解','4 → 6 份 · Al³⁺，H⁺ 过量'],
+  phases:['① H⁺ 少量 · 生成 Al(OH)₃↓','② 继续滴加 · 沉淀溶解','③ 盐酸过量 · 沉淀全溶，H⁺ 剩余'],
+  colors:{'Al³⁺':'#db2777','Al(OH)₃':'#475569','H⁺':'#dc2626','H₂O':'#0284c7'}, species:[], solid:'Al(OH)₃',
+  calc(d){
+    const phase=d<2?0:d<4?1:2;
+    const precip=phase===0?d*2:phase===1?Math.max(0,4-(d-2)*2):0;
+    return {
+      counts:{}, precip, turbidity:clamp(precip/4,0,1), ph:naalo2PH(d), phase, bubble:0,
+      macroTag:phase===0?'白色沉淀':phase===1?'沉淀溶解':'澄清',
+      macro:phase===0
+        ? '开始滴加盐酸：H⁺ 与 [Al(OH)₄]⁻ 反应生成 Al(OH)₃，出现白色沉淀并逐渐增多。'
+        : phase===1?'继续滴加盐酸：H⁺ 与两性的 Al(OH)₃ 反应，沉淀逐渐溶解，生成 Al³⁺。'
+        : '盐酸过量：沉淀完全溶解，得到含 Al³⁺ 的澄清溶液；继续滴入的 H⁺ 过量，溶液显酸性。',
+      micro:'',
+      curve:{peak:2,end:4,max:6,label:'Al(OH)₃ 沉淀量'},
+      question:'向 Na[Al(OH)₄] 溶液中逐滴加入盐酸，会看到什么现象？',
+      options:['开始就有白色沉淀，继续滴加沉淀溶解','开始无现象，后来才产生沉淀','始终没有沉淀生成'],answer:0,
+      why:'少量 H⁺ 时：[Al(OH)₄]⁻ + H⁺ → Al(OH)₃↓ + H₂O，产生白色沉淀；H⁺ 过量时：Al(OH)₃ + 3H⁺ → Al³⁺ + 3H₂O，沉淀溶解。这与“向 AlCl₃ 溶液中滴加 NaOH”正好相反，因为 [Al(OH)₄]⁻ 和 Al(OH)₃ 都具有两性。'
+    };
+  }
+};
+MECH_NAALO2HCL.spectators=[{el:'Na',n:2},{el:'Cl',n:2}];
+SCENES.naalo2hcl.mech=MECH_NAALO2HCL;
+SCENES.naalo2hcl.exam='高考高频：Na[Al(OH)₄] 与盐酸——少量 H⁺ 生成 Al(OH)₃ 沉淀，过量 H⁺ 沉淀溶解生成 Al³⁺；总式 [Al(OH)₄]⁻ + 4H⁺ → Al³⁺ + 4H₂O。可与“向 NaOH 中滴 AlCl₃ 先无沉淀后产生沉淀”对比。';
+
+/* ================= 高考经典五：FeI₂ + Cl₂（先氧化 I⁻） ================= */
+const FI1S={atoms:[A('Fe1','Fe',.20,.34),A('Fe2','Fe',.20,.68),A('I1','I',.42,.20),A('I2','I',.60,.20),A('I3','I',.44,.80),A('I4','I',.60,.80),A('Cl1','Cl',.84,.38),A('Cl2','Cl',.92,.38)],
+  bonds:[B('Cl1','Cl2')],
+  labels:[L('Fe²⁺',['Fe1'],0,26),L('Fe²⁺',['Fe2'],0,26),L('I⁻',['I1'],0,-24),L('I⁻',['I2'],0,-24),L('I⁻',['I3'],0,-24),L('I⁻',['I4'],0,-24),L('Cl₂',['Cl1','Cl2'],0,26)]};
+const FI1E={atoms:[A('Fe1','Fe',.20,.34),A('Fe2','Fe',.20,.68),A('I1','I',.47,.22),A('I2','I',.55,.22),A('I3','I',.44,.80),A('I4','I',.60,.80),A('Cl1','Cl',.76,.46),A('Cl2','Cl',.84,.62)],
+  bonds:[B('I1','I2')],
+  labels:[L('Fe²⁺',['Fe1'],0,26),L('Fe²⁺',['Fe2'],0,26),L('I₂',['I1','I2'],0,26,'#9333ea'),L('I⁻',['I3'],0,-24),L('I⁻',['I4'],0,-24),L('Cl⁻',['Cl1'],0,22),L('Cl⁻',['Cl2'],0,22)]};
+const FI2S={atoms:FI1E.atoms.concat([A('Cl3','Cl',.88,.28),A('Cl4','Cl',.95,.28)]),bonds:[B('I1','I2'),B('Cl3','Cl4')],
+  labels:FI1E.labels.concat([L('Cl₂',['Cl3','Cl4'],0,26)])};
+const FI2E={atoms:[A('Fe1','Fe',.20,.34),A('Fe2','Fe',.20,.68),A('I1','I',.47,.22),A('I2','I',.55,.22),A('I3','I',.47,.80),A('I4','I',.55,.80),A('Cl3','Cl',.68,.50),A('Cl4','Cl',.76,.68)],
+  bonds:[B('I1','I2'),B('I3','I4')],
+  labels:[L('Fe²⁺',['Fe1'],0,26),L('Fe²⁺',['Fe2'],0,26),L('I₂',['I1','I2'],0,26,'#9333ea'),L('I₂',['I3','I4'],0,26,'#9333ea'),L('Cl⁻',['Cl3'],0,22),L('Cl⁻',['Cl4'],0,22)]};
+const FI3S={atoms:FI2E.atoms.concat([A('Cl5','Cl',.86,.34),A('Cl6','Cl',.94,.34)]),bonds:[B('I1','I2'),B('I3','I4'),B('Cl5','Cl6')],
+  labels:FI2E.labels.concat([L('Cl₂',['Cl5','Cl6'],0,26)])};
+const FI3E={atoms:[A('Fe1','Fe',.20,.34),A('Fe2','Fe',.20,.68),A('I1','I',.47,.22),A('I2','I',.55,.22),A('I3','I',.47,.80),A('I4','I',.55,.80),A('Cl5','Cl',.68,.42),A('Cl6','Cl',.78,.58)],
+  bonds:[B('I1','I2'),B('I3','I4')],
+  labels:[L('Fe³⁺',['Fe1'],0,26),L('Fe³⁺',['Fe2'],0,26),L('I₂',['I1','I2'],0,26,'#9333ea'),L('I₂',['I3','I4'],0,26,'#9333ea'),L('Cl⁻',['Cl5'],0,22),L('Cl⁻',['Cl6'],0,22)]};
+const FI4S={atoms:FI3E.atoms.concat([A('Cl7','Cl',.90,.26),A('Cl8','Cl',.97,.26)]),bonds:[B('I1','I2'),B('I3','I4'),B('Cl7','Cl8')],
+  labels:FI3E.labels.concat([L('Cl₂ 过量',['Cl7','Cl8'],0,-22)])};
+const FI4E={atoms:[A('Fe1','Fe',.20,.34),A('Fe2','Fe',.20,.68),A('I1','I',.47,.22),A('I2','I',.55,.22),A('I3','I',.47,.80),A('I4','I',.55,.80),A('Cl5','Cl',.68,.42),A('Cl6','Cl',.78,.58),A('Cl7','Cl',.84,.72),A('Cl8','Cl',.91,.72)],
+  bonds:[B('I1','I2'),B('I3','I4'),B('Cl7','Cl8')],
+  labels:[L('Fe³⁺',['Fe1'],0,26),L('Fe³⁺',['Fe2'],0,26),L('I₂',['I1','I2'],0,26,'#9333ea'),L('I₂',['I3','I4'],0,26,'#9333ea'),L('Cl⁻',['Cl5'],0,22),L('Cl⁻',['Cl6'],0,22),L('Cl₂ 过量',['Cl7','Cl8'],0,-22)]};
+const MECH_FEI2CL2={steps:[
+  {d0:0,d1:2,name:'① Cl₂ 少量：I⁻ 先被氧化',eq:'2I⁻ + Cl₂ → I₂ + 2Cl⁻',caption:'Cl₂ 得到电子，先氧化还原性更强的 I⁻：两个 I⁻ 各失去 1 个电子结合成 I₂ 分子（碘水呈棕黄色）；Fe²⁺ 暂时不反应。生成的 Cl⁻ 其余略去。',start:FI1S,end:FI1E},
+  {d0:2,d1:3,name:'② 继续通入：剩余 I⁻ 被氧化',eq:'2I⁻ + Cl₂ → I₂ + 2Cl⁻',caption:'继续通入 Cl₂，剩下的两个 I⁻ 也被氧化成 I₂；此时 Fe²⁺ 仍未反应，溶液棕黄色加深。',start:FI2S,end:FI2E},
+  {d0:3,d1:4,name:'③ I⁻ 反应完：Fe²⁺ 开始被氧化',eq:'2Fe²⁺ + Cl₂ → 2Fe³⁺ + 2Cl⁻',caption:'I⁻ 全部被氧化后，继续通入的 Cl₂ 才氧化 Fe²⁺ 生成 Fe³⁺；Fe³⁺ 的黄色使溶液由棕黄偏黄。',start:FI3S,end:FI3E},
+  {d0:4,d1:6,name:'④ Cl₂ 过量：Fe²⁺、I⁻ 全部被氧化',eq:'2Fe²⁺ + 4I⁻ + 3Cl₂ → 2Fe³⁺ + 2I₂ + 6Cl⁻',caption:'Cl₂ 足量时 Fe²⁺ 和 I⁻ 都被氧化。由 FeI₂ 中 Fe²⁺:I⁻ = 1:2 配平，得总反应（Cl⁻ 略去）；继续通入的 Cl₂ 剩余。',start:FI4S,end:FI4E}
+]};
+SCENES.fei2cl2={
+  id:'fei2cl2', name:'FeI₂+Cl₂', title:'FeI₂ 溶液通入 Cl₂（先后顺序）', tag:'还原性 I⁻>Fe²⁺ · 先氧化 I⁻ · 高考高频',
+  reagent:'Cl₂', dlabel:'通入 Cl₂', playWord:'通入', max:6, step:0.05,
+  marks:[{v:0,t:'0'},{v:3,t:'I⁻ 完'},{v:4,t:'Fe²⁺ 完'},{v:6,t:'过量'}],
+  ranges:['0 → 3 份 · 先氧化 I⁻','3 → 4 份 · 再氧化 Fe²⁺','4 → 6 份 · Cl₂ 过量'],
+  phases:['① Cl₂ 少量 · 先氧化 I⁻','② 继续通入 · 氧化 Fe²⁺','③ Cl₂ 过量 · 全部氧化'],
+  colors:{'Fe²⁺':'#16a34a','Fe³⁺':'#d97706','I⁻':'#9333ea','I₂':'#7e22ce','Cl₂':'#65a30d','Cl⁻':'#16a34a'},
+  species:[], solid:null, gasColor:'#65a30d',
+  calc(d){
+    const phase=d<3?0:d<4?1:2;
+    let r,g,b,al=.42;
+    if(phase===0){const t=clamp(d/3,0,1);r=Math.round(lerp(134,196,t));g=Math.round(lerp(239,140,t));b=Math.round(lerp(172,44,t));al=lerp(.42,.5,t);}
+    else if(phase===1){const t=clamp(d-3,0,1);r=Math.round(lerp(196,208,t));g=Math.round(lerp(140,156,t));b=Math.round(lerp(44,40,t));al=.52;}
+    else{r=196;g=134;b=38;al=.56;}
+    return {
+      counts:{}, precip:0, turbidity:0, ph:null, phase, bubble:0,
+      macroColor:'rgba('+r+','+g+','+b+','+al+')',
+      macroTag:phase===0?'浅绿 → 棕黄':phase===1?'棕黄偏黄':'棕黄（过量）',
+      macro:phase===0
+        ? '通入少量 Cl₂：还原性更强的 I⁻ 先被氧化为 I₂（2I⁻ + Cl₂ → I₂ + 2Cl⁻），溶液由浅绿色变为棕黄色；Fe²⁺ 暂时不反应。'
+        : phase===1?'I⁻ 全部被氧化后，继续通入的 Cl₂ 才氧化 Fe²⁺：2Fe²⁺ + Cl₂ → 2Fe³⁺ + 2Cl⁻，生成 Fe³⁺ 使溶液呈棕黄偏黄。'
+        : 'Cl₂ 过量：Fe²⁺、I⁻ 全部被氧化为 Fe³⁺ 和 I₂；总式 2Fe²⁺ + 4I⁻ + 3Cl₂ → 2Fe³⁺ + 2I₂ + 6Cl⁻，继续通入的 Cl₂ 剩余。',
+      micro:'',
+      curve:{label:'Fe²⁺ 被氧化的比例（示意）',xlabel:'通入 Cl₂',ymin:0,ymax:1.08,fn:d=>d<=3?0:clamp(d-3,0,1),color:'#e11d48'},
+      question:'向 FeI₂ 溶液中通入少量 Cl₂，先被氧化的是（  ）',
+      options:['Fe²⁺','I⁻','两者同时被氧化'],answer:1,
+      why:'还原性 I⁻ > Fe²⁺ > Br⁻ > Cl⁻。Cl₂ 少量时按“先强后弱”，先氧化 I⁻：2I⁻ + Cl₂ → I₂ + 2Cl⁻；I⁻ 全部反应完后，继续通入的 Cl₂ 才氧化 Fe²⁺。'
+    };
+  }
+};
+SCENES.fei2cl2.mech=MECH_FEI2CL2;
+SCENES.fei2cl2.exam='高考高频：含 a mol FeI₂ 的溶液中通入 x mol Cl₂——还原性 I⁻ > Fe²⁺，先氧化 I⁻。x≤a：2I⁻ + Cl₂ → I₂ + 2Cl⁻；a<x≤1.5a：I⁻ 全部氧化后 Fe²⁺ 开始被氧化（2Fe²⁺ + Cl₂ → 2Fe³⁺ + 2Cl⁻）；x≥1.5a：全部氧化，总式 2Fe²⁺ + 4I⁻ + 3Cl₂ → 2Fe³⁺ + 2I₂ + 6Cl⁻。对比 FeBr₂：FeBr₂ 先氧化 Fe²⁺，FeI₂ 先氧化 I⁻。';
+
+
+/* ================= 高考离子方程式速查 ================= */
+/* ================= 新增批次：SO₂ / H₂S / Cu²⁺+氨水 / 乙酸 / Al³⁺+氨水 ================= */
+function morphMech(src,subs,elMap){
+  const m=JSON.parse(JSON.stringify(src));
+  const tr=t=>{let r=t;subs.forEach(p=>{r=r.split(p[0]).join(p[1]);});return r;};
+  m.steps.forEach(st=>{
+    st.name=tr(st.name);st.eq=tr(st.eq);st.caption=tr(st.caption);
+    [st.start,st.end].forEach(base=>{
+      base.atoms.forEach(a=>{ if(elMap&&elMap[a.el]) a.el=elMap[a.el]; });
+      (base.labels||[]).forEach(l=>{ l.t=tr(l.t); });
+    });
+  });
+  return m;
+}
+
+/* ---------- 1. SO₂ + NaOH（少量→过量） ---------- */
+const MECH_SO2NAOH=morphMech(MECH_NAOH,[['HCO₃⁻','HSO₃⁻'],['CO₃²⁻','SO₃²⁻'],['H₂CO₃','H₂SO₃'],['CO₂','SO₂'],['碳','硫']],{C:'S'});
+MECH_SO2NAOH.spectators=[{el:'Na',n:2}];
+SCENES.so2naoh={
+  id:'so2naoh', name:'SO₂+NaOH', title:'SO₂ 通入 NaOH 溶液（少量 → 过量）', tag:'连续型 · 酸式盐 · 高考高频',
+  reagent:'SO₂', dlabel:'通入 SO₂', playWord:'通入', max:18, step:0.1, unit:6,
+  marks:[{v:0,t:'0'},{v:3,t:'恰好 SO₃²⁻'},{v:6,t:'恰好 HSO₃⁻'},{v:18,t:'过量'}],
+  ranges:['0 → 3 份 · 生成 SO₃²⁻','3 → 6 份 · 转为 HSO₃⁻','6 → 18 份 · SO₂ 过量'],
+  phases:['① SO₂ 少量 · 生成 SO₃²⁻','② SO₂ 较多 · 转为 HSO₃⁻','③ SO₂ 过量 · 溶液酸化'],
+  colors:{'SO₂':'#ca8a04','Na⁺':'#2563eb','OH⁻':'#7c3aed','SO₃²⁻':'#059669','HSO₃⁻':'#ea580c','H₂SO₃':'#64748b'},
+  species:[], solid:null,
+  calc(d){
+    const n=6;let oh,so3,hso3,h2so3,phase;
+    if(d<=3){oh=n-2*d;so3=d;hso3=0;h2so3=0;phase=0;}
+    else if(d<=6){oh=0;so3=n-d;hso3=2*(d-3);h2so3=0;phase=1;}
+    else{oh=0;so3=0;hso3=n;h2so3=d-6;phase=2;}
+    const ph=phase===0?lerp(13.0,11.8,d/3):phase===1?lerp(11.8,4.8,(d-3)/3):lerp(4.8,1.8,clamp((d-6)/8,0,1));
+    return {
+      counts:{'Na⁺':n,'OH⁻':oh,'SO₃²⁻':so3,'HSO₃⁻':hso3,'H₂SO₃':h2so3},
+      precip:0,turbidity:0,ph,phase,pink:clamp((ph-8.2)/2,0,1),
+      macroTag:phase===0?'酚酞红':phase===1?'红色褪去':'无色',
+      macro:phase===0?'溶液显红色（酚酞）。SO₂ 先消耗 OH⁻ 生成 SO₃²⁻，Na⁺ 始终旁观。':phase===1?'红色褪去：SO₃²⁻ 继续与 SO₂、H₂O 反应生成 HSO₃⁻，溶液由碱性变为近中性偏酸。':'SO₂ 过量：溶液主要含 NaHSO₃ 与溶解的 H₂SO₃，显酸性。',
+      micro:'',
+      eqs:[
+        {t:'SO₂ + 2OH⁻ → SO₃²⁻ + H₂O',on:phase===0,note:'SO₂ 少量'},
+        {t:'SO₃²⁻ + SO₂ + H₂O → 2HSO₃⁻',on:phase===1,note:'SO₂ 较多'},
+        {t:'SO₂ + H₂O ⇌ H₂SO₃',on:phase===2,note:'SO₂ 过量'}
+      ],
+      rule:[
+        '若 dose ≤ 3：SO₂ + 2OH⁻ → SO₃²⁻ + H₂O',
+        '若 3 < dose ≤ 6：SO₃²⁻ + SO₂ + H₂O → 2HSO₃⁻',
+        '若 dose > 6：SO₂ + H₂O ⇌ H₂SO₃（SO₂ 过量）'
+      ],
+      curve:{peak:3,end:6,max:18,label:'SO₃²⁻ 占比'},
+      question:'向 NaOH 溶液中不断通入 SO₂，最终得到的盐是？',
+      options:['始终是 Na₂SO₃','先 Na₂SO₃，SO₂ 过量后变 NaHSO₃','始终是 NaHSO₃'],answer:1,
+      why:'SO₂ 与 CO₂ 同为酸性氧化物：OH⁻ 足量时生成正盐 Na₂SO₃；SO₂ 过量后 SO₃²⁻ 继续与 SO₂、H₂O 生成酸式盐 NaHSO₃。'
+    };
+  }
+};
+SCENES.so2naoh.mech=MECH_SO2NAOH;
+SCENES.so2naoh.exam='高考高频：SO₂ 通入 NaOH——SO₂ 少量：SO₂ + 2OH⁻ → SO₃²⁻ + H₂O；SO₂ 过量：SO₂ + OH⁻ → HSO₃⁻（总式 SO₂ + NaOH → NaHSO₃）。酸性氧化物与碱反应可按“少量定正盐、过量定酸式盐”判断。';
+
+/* ---------- 2. SO₂ + 澄清石灰水（少量→过量） ---------- */
+const MECH_SO2LIME=morphMech(MECH_LIME,[['CaCO₃','CaSO₃'],['HCO₃⁻','HSO₃⁻'],['CO₃²⁻','SO₃²⁻'],['H₂CO₃','H₂SO₃'],['CO₂','SO₂'],['碳','硫']],{C:'S'});
+SCENES.so2lime={
+  id:'so2lime', name:'SO₂+石灰水', title:'SO₂ 通入澄清石灰水（少量 → 过量）', tag:'连续型 · 沉淀先增后溶 · 高考高频',
+  reagent:'SO₂', dlabel:'通入 SO₂', playWord:'通入', max:18, step:0.1, unit:6,
+  marks:[{v:0,t:'0'},{v:6,t:'恰好沉淀'},{v:12,t:'恰好溶解'},{v:18,t:'过量'}],
+  ranges:['0 → 6 份 · 生成 CaSO₃↓','6 → 12 份 · 沉淀溶解','12 → 18 份 · SO₂ 过量'],
+  phases:['① SO₂ 少量 · 生成 CaSO₃ 沉淀','② SO₂ 过量 · 沉淀溶解','③ 再加 SO₂ · 溶液酸化'],
+  colors:{'SO₂':'#ca8a04','Ca²⁺':'#0284c7','OH⁻':'#7c3aed','HSO₃⁻':'#ea580c','CaSO₃':'#475569','H₂SO₃':'#64748b'},
+  species:[], solid:'CaSO₃',
+  calc(d){
+    const n=6;let ca,oh,prec,hso3,h2so3,phase;
+    if(d<=n){ca=n-d;oh=2*(n-d);prec=d;hso3=0;h2so3=0;phase=0;}
+    else if(d<=2*n){ca=d-n;oh=0;prec=2*n-d;hso3=2*(d-n);h2so3=0;phase=1;}
+    else{ca=n;oh=0;prec=0;hso3=2*n;h2so3=d-2*n;phase=2;}
+    const ph=phase===0?lerp(12.4,8.5,d/n):phase===1?lerp(8.5,6.0,(d-n)/n):lerp(6.0,2.2,clamp((d-2*n)/6,0,1));
+    return {
+      counts:{'Ca²⁺':ca,'OH⁻':oh,'HSO₃⁻':hso3,'CaSO₃':prec,'H₂SO₃':h2so3},
+      precip:prec,turbidity:clamp(prec/n,0,1),ph,phase,
+      macroTag:phase===0?(prec>0?'变浑浊':'澄清'):phase===1?'浑浊减弱':'重新澄清',
+      macro:phase===0?'少量 SO₂ 生成微溶的白色 CaSO₃ 沉淀，溶液变浑浊。':phase===1?'SO₂ 过量：CaSO₃ 与 SO₂、H₂O 反应生成可溶的 Ca(HSO₃)₂，沉淀逐渐溶解。':'沉淀完全溶解，溶液含 Ca(HSO₃)₂；继续通入 SO₂ 使溶液显酸性。',
+      micro:'',
+      eqs:[
+        {t:'SO₂ + Ca²⁺ + 2OH⁻ → CaSO₃↓ + H₂O',on:phase===0,note:'SO₂ 少量'},
+        {t:'CaSO₃ + SO₂ + H₂O → Ca²⁺ + 2HSO₃⁻',on:phase===1,note:'SO₂ 过量'},
+        {t:'SO₂ + H₂O ⇌ H₂SO₃',on:phase===2,note:'继续通入'}
+      ],
+      rule:[
+        '若 dose ≤ 6：SO₂ + Ca²⁺ + 2OH⁻ → CaSO₃↓ + H₂O',
+        '若 6 < dose ≤ 12：CaSO₃ + SO₂ + H₂O → Ca²⁺ + 2HSO₃⁻',
+        '若 dose > 12：SO₂ + H₂O ⇌ H₂SO₃（沉淀全溶）'
+      ],
+      curve:{peak:6,end:12,max:18,label:'浑浊度（CaSO₃）'},
+      question:'向澄清石灰水中不断通入 SO₂，现象与通入 CO₂ 相似，是因为？',
+      options:['SO₂ 与 Ca(OH)₂ 不反应','SO₂ 是酸性氧化物，少量生成 CaSO₃ 沉淀、过量生成可溶的 Ca(HSO₃)₂','CaSO₃ 始终不溶于水'],answer:1,
+      why:'SO₂ 与 CO₂ 都能与碱反应生成难溶/微溶的钙盐，过量时又生成可溶的酸式盐：CaSO₃ + SO₂ + H₂O → Ca(HSO₃)₂，所以“先浑浊后澄清”。'
+    };
+  }
+};
+SCENES.so2lime.mech=MECH_SO2LIME;
+SCENES.so2lime.exam='高考高频：SO₂ 通入澄清石灰水——少量：SO₂ + Ca(OH)₂ → CaSO₃↓ + H₂O；过量：CaSO₃ + SO₂ + H₂O → Ca(HSO₃)₂（沉淀溶解）。注意 CaSO₃ 微溶、Ca(HSO₃)₂ 可溶。';
+
+/* ---------- 3. H₂S + NaOH（少量→过量） ---------- */
+const HS1S={
+  atoms:[A('S1','S',.16,.46),A('H1','H',.09,.38),A('H2','H',.23,.38),
+         A('O1','O',.56,.40),A('H3','H',.62,.40),A('O2','O',.82,.48),A('H4','H',.88,.48)],
+  bonds:[B('S1','H1'),B('S1','H2'),B('O1','H3'),B('O2','H4')],
+  labels:[L('H₂S',['S1','H1','H2'],0,30),L('OH⁻',['O1','H3'],0,24),L('OH⁻',['O2','H4'],0,24)]};
+const HS1E={
+  atoms:[A('S1','S',.34,.50),A('O1','O',.60,.34),A('H1','H',.54,.28),A('H3','H',.66,.28),
+         A('O2','O',.82,.56),A('H2','H',.76,.62),A('H4','H',.88,.62)],
+  bonds:[B('O1','H1'),B('O1','H3'),B('O2','H2'),B('O2','H4')],
+  labels:[L('S²⁻',['S1'],0,28),L('H₂O',['O1','H1','H3'],0,-24),L('H₂O',['O2','H2','H4'],0,24)]};
+const HS2S=HS1E;
+const HS2E={
+  atoms:[A('S1','S',.34,.50),AI('H5','H',.41,.44),AI('S2','S',.64,.74),AI('H6','H',.71,.68),
+         A('O1','O',.60,.34),A('H1','H',.54,.28),A('H3','H',.66,.28),
+         A('O2','O',.82,.56),A('H2','H',.76,.62),A('H4','H',.88,.62)],
+  bonds:[B('O1','H1'),B('O1','H3'),B('O2','H2'),B('O2','H4'),B('S1','H5'),B('S2','H6')],
+  labels:[L('HS⁻',['S1','H5'],0,-26),L('HS⁻',['S2','H6'],0,30),L('H₂O',['O1','H1','H3'],0,-24),L('H₂O',['O2','H2','H4'],0,24)]};
+const HS3S=HS2E;
+const HS3E={
+  atoms:HS2E.atoms.concat([AI('S3','S',.88,.80),AI('H7','H',.81,.88),AI('H8','H',.95,.86)]),
+  bonds:HS2E.bonds.concat([B('S3','H7'),B('S3','H8')]),
+  labels:HS2E.labels.concat([L('H₂S（过量）',['S3','H7','H8'],0,-26)])};
+const MECH_H2SNAOH={steps:[
+  {d0:0,d1:2,name:'① H₂S 少量：与 2 个 OH⁻ 反应',eq:'H₂S + 2OH⁻ → S²⁻ + 2H₂O',caption:'H₂S 的两个 H 分别被两个 OH⁻ 夺走，生成两个 H₂O；S 留下成为 S²⁻。',start:HS1S,end:HS1E},
+  {d0:2,d1:4,name:'② 继续通入：S²⁻ 与 H₂S 生成 HS⁻',eq:'S²⁻ + H₂S → 2HS⁻',caption:'新通入的 H₂S 把一个 H⁺ 交给 S²⁻，两者都变成 HS⁻（酸式盐 NaHS）。',start:HS2S,end:HS2E},
+  {d0:4,d1:6,name:'③ H₂S 过量：以 HS⁻ 和 H₂S 为主',eq:'H₂S + OH⁻ → HS⁻ + H₂O（总式）',caption:'OH⁻ 已耗尽，继续通入的 H₂S 溶于水并部分电离，溶液主要含 HS⁻，显弱酸性。',start:HS3S,end:HS3E}
+]};
+SCENES.h2snaoh={
+  id:'h2snaoh', name:'H₂S+NaOH', title:'H₂S 通入 NaOH 溶液（少量 → 过量）', tag:'连续型 · 酸式盐 NaHS · 高考高频',
+  reagent:'H₂S', dlabel:'通入 H₂S', playWord:'通入', max:6, step:0.05,
+  marks:[{v:0,t:'0'},{v:2,t:'恰好 S²⁻'},{v:4,t:'恰好 HS⁻'},{v:6,t:'过量'}],
+  ranges:['0 → 2 份 · 生成 S²⁻','2 → 4 份 · 转为 HS⁻','4 → 6 份 · H₂S 过量'],
+  phases:['① H₂S 少量 · 生成 S²⁻','② 继续通入 · 转为 HS⁻','③ H₂S 过量 · 溶液显酸性'],
+  colors:{'H₂S':'#ca8a04','OH⁻':'#7c3aed','S²⁻':'#059669','HS⁻':'#ea580c','H₂O':'#0284c7','H⁺':'#dc2626'},
+  species:[], solid:null,
+  calc(d){
+    const phase=d<2?0:d<4?1:2;
+    const ph=phase===0?lerp(13.0,12.0,d/2):phase===1?lerp(12.0,7.4,(d-2)/2):lerp(7.4,3.8,(d-4)/2);
+    const pink=clamp((ph-8.2)/2,0,1);
+    return {
+      counts:{}, precip:0, turbidity:0, ph, phase, pink,
+      macroTag:phase===0?'酚酞红':phase===1?'红色变浅':'无色 · 酸性',
+      macro:phase===0?'H₂S 少量：H₂S 与过量 OH⁻ 反应生成 S²⁻ 和 H₂O，溶液显强碱性。':phase===1?'继续通入 H₂S：S²⁻ 与 H₂S 反应生成 HS⁻（酸式盐 NaHS），碱性减弱。':'H₂S 过量：溶液中主要是 HS⁻ 和溶解的 H₂S，溶液呈弱酸性。',
+      micro:'',
+      eqs:[
+        {t:'H₂S + 2OH⁻ → S²⁻ + 2H₂O',on:phase===0,note:'H₂S 少量'},
+        {t:'S²⁻ + H₂S → 2HS⁻',on:phase===1,note:'H₂S 较多'},
+        {t:'H₂S ⇌ H⁺ + HS⁻',on:phase===2,note:'H₂S 过量'}
+      ],
+      rule:[
+        '若 dose ≤ 2：H₂S + 2OH⁻ → S²⁻ + 2H₂O',
+        '若 2 < dose ≤ 4：S²⁻ + H₂S → 2HS⁻',
+        '若 dose > 4：H₂S 过量，以 HS⁻、H₂S 为主（酸性增强）'
+      ],
+      curve:{label:'HS⁻ 的生成量（示意）',xlabel:'通入 H₂S',ymin:0,ymax:2.3,fn:d=>d<=2?0:(d<=4?2*(d-2):2),color:'#ea580c'},
+      question:'向 NaOH 溶液中通入 H₂S，H₂S 少量与过量时产物分别是？',
+      options:['少量 NaHS、过量 Na₂S','少量 Na₂S、过量 NaHS','始终是 Na₂S'],answer:1,
+      why:'H₂S 是二元弱酸：碱过量时 H₂S 给出 2 个 H⁺ 生成正盐 Na₂S；H₂S 过量时生成酸式盐 NaHS。与 CO₂、SO₂ 与碱的反应规律相同。'
+    };
+  }
+};
+SCENES.h2snaoh.mech=MECH_H2SNAOH;
+SCENES.h2snaoh.exam='高考高频：H₂S 与 NaOH——NaOH 过量：H₂S + 2OH⁻ → S²⁻ + 2H₂O；H₂S 过量：H₂S + OH⁻ → HS⁻ + H₂O。H₂S 是二元弱酸，离子方程式中不能拆成 S²⁻；Na₂S 水解显碱性，NaHS 溶液显弱酸性。';
+
+/* ---------- 4. CuSO₄ + 氨水（少量→过量，四氨合铜） ---------- */
+const CU1S={atoms:[A('Cu1','Cu',.30,.48),A('N1','NH3',.72,.28),A('O1','OHg',.86,.34),A('N2','NH3',.74,.72),A('O2','OHg',.88,.78)],
+  bonds:[],labels:[L('Cu²⁺',['Cu1'],0,28),L('NH₃·H₂O',['N1','O1'],0,32),L('NH₃·H₂O',['N2','O2'],0,32)]};
+const CU1E={atoms:[A('Cu1','Cu',.34,.48),A('O1','O',.27,.38),A('O2','O',.27,.58),A('N1','NH4',.66,.28),A('N2','NH4',.72,.72)],
+  bonds:[B('Cu1','O1','i'),B('Cu1','O2','i')],
+  labels:[L('Cu(OH)₂↓',['Cu1','O1','O2'],0,70),L('NH₄⁺',['N1'],0,-26),L('NH₄⁺',['N2'],0,26)], precip:['Cu1','O1','O2']};
+const CU2S={atoms:CU1E.atoms.concat([A('N3','NH3',.90,.42),A('N4','NH3',.92,.64)]),bonds:CU1E.bonds,
+  labels:CU1E.labels.concat([L('NH₃',['N3'],0,-24),L('NH₃',['N4'],0,24)]),precip:CU1E.precip};
+const CU2E={atoms:[A('Cu1','Cu',.34,.48),A('N1','NH3',.23,.34),A('N2','NH3',.21,.62),A('N3','NH3',.47,.30),A('N4','NH3',.47,.66),AO('O1','O',.88,.86),AO('O2','O',.95,.72)],
+  bonds:[B('Cu1','N1','i'),B('Cu1','N2','i'),B('Cu1','N3','i'),B('Cu1','N4','i')],
+  labels:[L('[Cu(NH₃)₄]²⁺',['Cu1','N1','N2','N3','N4'],0,78)]};
+const CU3S={atoms:CU2E.atoms.filter(a=>!a.o),bonds:CU2E.bonds,labels:CU2E.labels};
+const CU3E={atoms:CU3S.atoms.concat([AI('N5','NH3',.88,.22),AI('N6','NH3',.94,.42)]),bonds:CU3S.bonds,
+  labels:CU3S.labels.concat([L('NH₃·H₂O 过量',['N5','N6'],-18,-28)])};
+const MECH_CUNH3={steps:[
+  {d0:0,d1:2.5,name:'① 氨水少量：生成 Cu(OH)₂ 蓝色沉淀',eq:'Cu²⁺ + 2NH₃·H₂O → Cu(OH)₂↓ + 2NH₄⁺',caption:'氨水中的 OH⁻ 与 Cu²⁺ 结合成难溶的 Cu(OH)₂ 蓝色沉淀；NH₃ 得到 H⁺ 变成 NH₄⁺。',start:CU1S,end:CU1E},
+  {d0:2.5,d1:4.5,name:'② 氨水过量：沉淀溶解，生成配离子',eq:'Cu(OH)₂ + 4NH₃ → [Cu(NH₃)₄]²⁺ + 2OH⁻',caption:'继续滴加氨水：4 个 NH₃ 分子把 Cu²⁺ 围住形成四氨合铜配离子 [Cu(NH₃)₄]²⁺，Cu(OH)₂ 沉淀溶解，溶液变为深蓝色。',start:CU2S,end:CU2E},
+  {d0:4.5,d1:6,name:'③ 氨水过量：深蓝色四氨合铜溶液',eq:'Cu²⁺ + 4NH₃·H₂O → [Cu(NH₃)₄]²⁺ + 4H₂O（总式）',caption:'继续滴入的氨水不再改变配离子，溶液中游离 NH₃·H₂O 过量，保持深蓝色。',start:CU3S,end:CU3E}
+]};
+SCENES.cunh3={
+  id:'cunh3', name:'Cu²⁺+氨水', title:'CuSO₄ 溶液逐滴加入氨水（少量 → 过量）', tag:'配位 · 先沉淀后溶解 · 深蓝色四氨合铜',
+  reagent:'NH₃·H₂O', dlabel:'滴加氨水', playWord:'滴加', max:6, step:0.05,
+  marks:[{v:0,t:'0'},{v:2.5,t:'恰好沉淀'},{v:4.5,t:'恰好溶解'},{v:6,t:'过量'}],
+  ranges:['0 → 2.5 份 · 生成 Cu(OH)₂↓','2.5 → 4.5 份 · 沉淀溶解','4.5 → 6 份 · 深蓝色配离子'],
+  phases:['① 氨水少量 · 蓝色沉淀','② 氨水过量 · 沉淀溶解','③ 继续滴加 · 深蓝色'],
+  colors:{'Cu²⁺':'#0e7490','Cu(OH)₂':'#2563eb','NH₃·H₂O':'#0891b2','[Cu(NH₃)₄]²⁺':'#1d4ed8','NH₄⁺':'#0369a1'},
+  species:[], solid:'Cu(OH)₂',
+  calc(d){
+    const phase=d<2.5?0:d<4.5?1:2;
+    let r,g,b,al,precip,turb;
+    if(phase===0){const t=d/2.5;precip=1.6*t;turb=Math.min(1,t*.8);r=Math.round(lerp(147,96,t));g=Math.round(lerp(197,165,t));b=Math.round(lerp(253,250,t));al=lerp(.42,.5,t);}
+    else if(phase===1){const t=(d-2.5)/2;precip=Math.max(0,1.6*(1-t));turb=0;r=Math.round(lerp(96,37,t));g=Math.round(lerp(165,99,t));b=Math.round(lerp(250,235,t));al=lerp(.5,.56,t);}
+    else{precip=0;turb=0;r=29;g=78;b=216;al=.62;}
+    const ph=phase===0?lerp(5.5,8.0,d/2.5):phase===1?lerp(8.0,10.0,(d-2.5)/2):lerp(10.0,11.2,(d-4.5)/1.5);
+    return {
+      counts:{}, precip, turbidity:turb, ph, phase,
+      macroColor:'rgba('+r+','+g+','+b+','+al.toFixed(2)+')',
+      macroTag:phase===0?'蓝色沉淀':phase===1?'沉淀溶解 · 蓝色加深':'深蓝色溶液',
+      macro:phase===0?'滴入少量氨水：生成蓝色絮状 Cu(OH)₂ 沉淀。':phase===1?'继续滴加氨水：沉淀逐渐溶解，溶液由浅蓝变成深蓝色，生成 [Cu(NH₃)₄]²⁺。':'氨水过量：溶液中主要是深蓝色的 [Cu(NH₃)₄]²⁺，沉淀全部溶解。',
+      micro:'',
+      curve:{label:'Cu(OH)₂ 沉淀量（示意）',xlabel:'滴加氨水',ymin:0,ymax:1.8,fn:d=>d<2.5?1.6*d/2.5:(d<4.5?1.6*(1-(d-2.5)/2):0),color:'#2563eb'},
+      question:'向 CuSO₄ 溶液中逐滴加入氨水，观察到的现象是？',
+      options:['立即生成深蓝色溶液','先产生蓝色沉淀，氨水过量后沉淀溶解得到深蓝色溶液','始终没有沉淀'],answer:1,
+      why:'少量氨水提供 OH⁻，Cu²⁺ + 2NH₃·H₂O → Cu(OH)₂↓ + 2NH₄⁺；氨水过量时 NH₃ 与 Cu²⁺ 形成更稳定的配离子 [Cu(NH₃)₄]²⁺，沉淀溶解，溶液呈深蓝色。'
+    };
+  }
+};
+SCENES.cunh3.mech=MECH_CUNH3;
+SCENES.cunh3.exam='高考高频：Cu²⁺ 与氨水——少量：Cu²⁺ + 2NH₃·H₂O → Cu(OH)₂↓ + 2NH₄⁺（蓝色沉淀）；过量：Cu(OH)₂ + 4NH₃ → [Cu(NH₃)₄]²⁺ + 2OH⁻（沉淀溶解，深蓝色）；总式 Cu²⁺ + 4NH₃·H₂O → [Cu(NH₃)₄]²⁺ + 4H₂O。';
+
+/* ---------- 5. Na₂CO₃ + 乙酸（少量→过量） ---------- */
+const KH1S={atoms:[A('C1','C',.28,.46),A('O1','O',.20,.38),A('O2','O',.28,.60),A('O3','O',.36,.38),A('HA1','HA',.70,.42)],
+  bonds:[B('C1','O1'),B('C1','O2'),B('C1','O3')],
+  labels:[L('CO₃²⁻',['C1','O1','O2','O3'],0,52),L('CH₃COOH',['HA1'],0,36)]};
+const KH1E={atoms:[A('C1','C',.28,.44),A('O1','O',.20,.36),A('O2','O',.28,.58),A('O3','O',.36,.36),A('H1','H',.43,.32),A('Ac1','Ac',.70,.42)],
+  bonds:[B('C1','O1'),B('C1','O2'),B('C1','O3'),B('O3','H1')],
+  labels:[L('HCO₃⁻',['C1','O1','O2','O3','H1'],0,54),L('CH₃COO⁻',['Ac1'],0,34)]};
+const KH2S={atoms:KH1E.atoms.concat([A('HA2','HA',.86,.30)]),bonds:KH1E.bonds,
+  labels:KH1E.labels.concat([L('CH₃COOH',['HA2'],0,36)])};
+const KH2E={atoms:[A('C1','C',.34,.40),A('O1','O',.27,.32),A('O2','O',.41,.32),A('O3','O',.58,.64),A('H1','H',.52,.68),A('H2','H',.64,.66),A('Ac1','Ac',.70,.34),A('Ac2','Ac',.86,.30)],
+  bonds:[B('C1','O1','2'),B('C1','O2','2'),B('O3','H1'),B('O3','H2')],
+  labels:[L('CO₂↑',['C1','O1','O2'],0,-28),L('H₂O',['O3','H1','H2'],0,24),L('CH₃COO⁻',['Ac1'],0,34),L('CH₃COO⁻',['Ac2'],0,34)]};
+const KH3S=KH2E;
+const KH3E={atoms:KH2E.atoms.concat([AI('HA3','HA',.14,.84)]),bonds:KH2E.bonds,
+  labels:KH2E.labels.concat([L('CH₃COOH 过量',['HA3'],0,-30)])};
+const MECH_NA2CO3HAC={steps:[
+  {d0:0,d1:2,name:'① 乙酸少量：生成 HCO₃⁻，无气泡',eq:'CO₃²⁻ + CH₃COOH → HCO₃⁻ + CH₃COO⁻',caption:'乙酸先与 CO₃²⁻ 反应：CO₃²⁻ 只接受一个 H⁺ 变成 HCO₃⁻，同时生成 CH₃COO⁻；此阶段没有 CO₂ 放出。',start:KH1S,end:KH1E},
+  {d0:2,d1:4,name:'② 继续滴加：HCO₃⁻ 与乙酸放出 CO₂',eq:'HCO₃⁻ + CH₃COOH → CH₃COO⁻ + H₂O + CO₂↑',caption:'CO₃²⁻ 全部变成 HCO₃⁻ 后，再滴入的乙酸才与 HCO₃⁻ 反应：H⁺ 与 HCO₃⁻ 中的 OH 结合成 H₂O，剩下 CO₂ 逸出，开始冒气泡。',start:KH2S,end:KH2E},
+  {d0:4,d1:6,name:'③ 乙酸过量：气泡停止，乙酸剩余',eq:'CO₃²⁻ + 2CH₃COOH → 2CH₃COO⁻ + H₂O + CO₂↑（总式）',caption:'HCO₃⁻ 已全部反应完，继续滴入的乙酸留在溶液中不再产生气泡，溶液显酸性。',start:KH3S,end:KH3E}
+]};
+SCENES.na2co3hac={
+  id:'na2co3hac', name:'Na₂CO₃+乙酸', title:'Na₂CO₃ 溶液逐滴加入乙酸（少量 → 过量）', tag:'弱酸 · 先成 HCO₃⁻ 后放 CO₂ · 高考高频',
+  reagent:'CH₃COOH', dlabel:'滴加乙酸', playWord:'滴加', max:6, step:0.05,
+  marks:[{v:0,t:'0'},{v:2,t:'恰好 HCO₃⁻'},{v:4,t:'恰好 CO₂'},{v:6,t:'过量'}],
+  ranges:['0 → 2 份 · 无气泡','2 → 4 份 · 产生气泡','4 → 6 份 · 气泡停止'],
+  phases:['① 乙酸少量 · 生成 HCO₃⁻','② 继续滴加 · 放出 CO₂','③ 乙酸过量 · 气泡停止'],
+  colors:{'CO₃²⁻':'#059669','HCO₃⁻':'#ea580c','CH₃COOH':'#7c3aed','CH₃COO⁻':'#ea580c','CO₂':'#475569','H₂O':'#0284c7'},
+  species:[], solid:null, gasColor:'#475569',
+  calc(d){
+    const phase=d<2?0:d<4?1:2;
+    const ph=phase===0?lerp(11.6,8.3,d/2):phase===1?lerp(8.3,4.2,(d-2)/2):lerp(4.2,2.6,(d-4)/2);
+    const bubble=phase===1?clamp((d-2)/0.6,0,1):0;
+    return {
+      counts:{}, precip:0, turbidity:0, ph, phase, bubble,
+      macroTag:phase===0?'无气泡':phase===1?'产生气泡':'气泡停止',
+      macro:phase===0?'滴入少量乙酸：生成 HCO₃⁻ 和 CH₃COO⁻，没有 CO₂ 放出，看不到气泡。':phase===1?'继续滴加乙酸：HCO₃⁻ 转化为 H₂CO₃ 并分解放出 CO₂，液体中不断冒气泡。':'乙酸过量：HCO₃⁻ 已全部反应完，气泡停止，溶液中有剩余乙酸，酸性增强。',
+      micro:'',
+      eqs:[
+        {t:'CO₃²⁻ + CH₃COOH → HCO₃⁻ + CH₃COO⁻',on:phase===0,note:'乙酸少量'},
+        {t:'HCO₃⁻ + CH₃COOH → CH₃COO⁻ + CO₂↑ + H₂O',on:phase===1,note:'乙酸较多'},
+        {t:'CO₃²⁻ + 2CH₃COOH → 2CH₃COO⁻ + CO₂↑ + H₂O',on:phase===2,note:'乙酸过量'}
+      ],
+      rule:[
+        '若 dose ≤ 2：CO₃²⁻ + CH₃COOH → HCO₃⁻ + CH₃COO⁻',
+        '若 2 < dose ≤ 4：HCO₃⁻ + CH₃COOH → CH₃COO⁻ + CO₂↑ + H₂O',
+        '若 dose > 4：乙酸过量，气泡停止'
+      ],
+      curve:{label:'产生 CO₂ 的量',xlabel:'滴加乙酸',ymin:0,ymax:2.4,fn:d=>d<=2?0:Math.min(2,d-2),color:'#475569'},
+      question:'向 Na₂CO₃ 溶液中逐滴加入乙酸，开始时没有气泡的原因是？',
+      options:['乙酸不与 Na₂CO₃ 反应','乙酸先与 CO₃²⁻ 生成 HCO₃⁻，不产生气体','生成的 CO₂ 全部溶解'],answer:1,
+      why:'酸性：CH₃COOH > H₂CO₃ > HCO₃⁻。乙酸先与 CO₃²⁻ 反应生成 HCO₃⁻ 和 CH₃COO⁻，不产生气体；等 CO₃²⁻ 全部变为 HCO₃⁻ 后，继续滴入的乙酸才与 HCO₃⁻ 反应生成 H₂CO₃，分解放出 CO₂。'
+    };
+  }
+};
+SCENES.na2co3hac.mech=MECH_NA2CO3HAC;
+SCENES.na2co3hac.exam='高考高频：Na₂CO₃ 与乙酸——少量乙酸：CO₃²⁻ + CH₃COOH → HCO₃⁻ + CH₃COO⁻（无气泡）；乙酸过量：CO₃²⁻ + 2CH₃COOH → 2CH₃COO⁻ + H₂O + CO₂↑。规律：较强酸先把 CO₃²⁻ 变 HCO₃⁻，再放出 CO₂。';
+
+/* ---------- 6. AlCl₃ + 氨水（过量不溶） ---------- */
+const AN1S={atoms:[A('Al1','Al',.48,.46),
+    A('N1','NH3',.72,.24),A('O1','OHg',.84,.30),
+    A('N2','NH3',.76,.48),A('O2','OHg',.88,.54),
+    A('N3','NH3',.70,.72),A('O3','OHg',.82,.78)],
+  bonds:[],labels:[L('Al³⁺',['Al1'],0,28),L('NH₃·H₂O',['N1','O1'],0,-24),L('NH₃·H₂O',['N2','O2'],0,-24),L('NH₃·H₂O',['N3','O3'],0,26)]};
+const AN1E={atoms:[A('Al1','Al',.46,.46),A('O1','O',.39,.36),A('O2','O',.39,.56),A('O3','O',.55,.46),
+    A('N1','NH4',.72,.26),A('N2','NH4',.80,.50),A('N3','NH4',.70,.74)],
+  bonds:[B('Al1','O1','i'),B('Al1','O2','i'),B('Al1','O3','i')],
+  labels:[L('Al(OH)₃↓',['Al1','O1','O2','O3'],0,66),L('NH₄⁺',['N1'],0,-26),L('NH₄⁺',['N2'],0,-26),L('NH₄⁺',['N3'],0,26)], precip:['Al1','O1','O2','O3']};
+const AN2S=AN1E;
+const AN2E={atoms:AN1E.atoms.concat([AI('N4','NH3',.88,.24),AI('O4','OHg',.94,.36),AI('N5','NH3',.90,.70),AI('O5','OHg',.95,.82)]),bonds:AN1E.bonds,
+  labels:AN1E.labels.concat([L('NH₃·H₂O 过量',['N4','O4'],-34,26),L('NH₃·H₂O 过量',['N5','O5'],-20,26)]),precip:AN1E.precip};
+const MECH_ALNH3={steps:[
+  {d0:0,d1:2.5,name:'① 氨水少量：Al³⁺ 与 NH₃·H₂O 生成沉淀',eq:'Al³⁺ + 3NH₃·H₂O → Al(OH)₃↓ + 3NH₄⁺',caption:'3 个 NH₃·H₂O 提供 3 个 OH⁻ 与 Al³⁺ 结合成难溶的 Al(OH)₃ 白色沉淀，NH₃ 结合 H⁺ 变成 NH₄⁺。',start:AN1S,end:AN1E},
+  {d0:2.5,d1:6,name:'② 氨水过量：Al(OH)₃ 不溶于弱碱',eq:'Al(OH)₃ + NH₃·H₂O → 不反应（氨水过量沉淀也不溶解）',caption:'继续滴加氨水，Al(OH)₃ 沉淀不溶解：氨水是弱碱，不能溶解两性氢氧化物。这是与 NaOH 过量时“沉淀溶解”的最大区别。',start:AN2S,end:AN2E}
+]};
+SCENES.alnh3={
+  id:'alnh3', name:'AlCl₃+氨水', title:'AlCl₃ 溶液滴加氨水（少量 / 过量）', tag:'弱碱 · 沉淀不溶 · 与 NaOH 对比',
+  reagent:'NH₃·H₂O', dlabel:'滴加氨水', playWord:'滴加', max:6, step:0.05,
+  marks:[{v:0,t:'0'},{v:2.5,t:'恰好沉淀'},{v:6,t:'氨水过量'}],
+  ranges:['0 → 2.5 份 · 生成 Al(OH)₃↓','2.5 → 6 份 · 沉淀不溶解'],
+  phases:['① 氨水少量 · 生成 Al(OH)₃↓','② 氨水过量 · 沉淀不溶解'],
+  colors:{'Al³⁺':'#db2777','Al(OH)₃':'#475569','NH₃·H₂O':'#0891b2','NH₄⁺':'#0369a1'},
+  species:[], solid:'Al(OH)₃',
+  calc(d){
+    const phase=d<2.5?0:1;
+    const precip=phase===0?2.5*clamp(d/2.5,0,1):2.5;
+    const ph=phase===0?lerp(3.2,8.2,d/2.5):lerp(8.2,9.6,(d-2.5)/3.5);
+    return {
+      counts:{}, precip, turbidity:clamp(precip/2.5,0,1), ph, phase,
+      macroTag:phase===0?'白色沉淀':'沉淀不溶解',
+      macro:phase===0?'滴加氨水：生成白色胶状 Al(OH)₃ 沉淀，逐渐增多。':'继续滴加氨水：Al(OH)₃ 沉淀不溶解，氨水过量；溶液显弱碱性（pH 约 9~10）。',
+      micro:'',
+      eqs:[
+        {t:'Al³⁺ + 3NH₃·H₂O → Al(OH)₃↓ + 3NH₄⁺',on:phase===0,note:'氨水少量'},
+        {t:'Al(OH)₃ 不溶于过量氨水',on:phase===1,note:'氨水过量'}
+      ],
+      rule:[
+        '若 dose ≤ 2.5：Al³⁺ + 3NH₃·H₂O → Al(OH)₃↓ + 3NH₄⁺',
+        '若 dose > 2.5：氨水过量，Al(OH)₃ 不溶解（弱碱）'
+      ],
+      curve:{label:'Al(OH)₃ 沉淀量',xlabel:'滴加氨水',ymin:0,ymax:2.8,fn:d=>2.5*clamp(d/2.5,0,1),color:'#475569'},
+      question:'向 AlCl₃ 溶液中加入过量氨水，最终现象是？',
+      options:['沉淀先增多后溶解','沉淀增多后不溶解','始终无沉淀'],answer:1,
+      why:'Al(OH)₃ 虽然两性，但只溶于强碱（NaOH 等）；氨水是弱碱，不能溶解 Al(OH)₃，所以氨水过量时沉淀也不溶解。实验室常用氨水与铝盐制取 Al(OH)₃。'
+    };
+  }
+};
+SCENES.alnh3.mech=MECH_ALNH3;
+SCENES.alnh3.exam='高考高频：Al³⁺ 与氨水——Al³⁺ + 3NH₃·H₂O → Al(OH)₃↓ + 3NH₄⁺，氨水过量沉淀也不溶解（对比 Al³⁺ 与 NaOH：NaOH 过量时 Al(OH)₃ + OH⁻ → [Al(OH)₄]⁻ 沉淀溶解）。';
+
+
+const GAOKAO_BANK=[
+  {
+    t:'一、连续型 · 少量与过量产物不同', kw:'少量 过量 用量 连续 互滴 滴加顺序',
+    items:[
+{
+      q:'向 Na₂CO₃ 溶液中逐滴加入稀盐酸（少量 → 过量）',
+      eq:[
+        '少量 H⁺：CO₃²⁻ + H⁺ → HCO₃⁻（无气泡）',
+        '继续滴加：HCO₃⁻ + H⁺ → H₂O + CO₂↑',
+        '总式（H⁺ 过量）：CO₃²⁻ + 2H⁺ → H₂O + CO₂↑',
+        '化学方程式（HCl 过量）：Na₂CO₃ + 2HCl → 2NaCl + H₂O + CO₂↑',
+        '互滴：把 Na₂CO₃ 滴入盐酸，立即产生气泡'
+      ],
+      tip:'开始无气泡，是因为 H⁺ 先被 CO₃²⁻ “抢走”生成 HCO₃⁻。',
+      scene:'na2co3'
+    },
+{
+      q:'CO₂ 通入 NaOH 溶液（少量 → 过量）',
+      eq:[
+        '少量 CO₂：CO₂ + 2OH⁻ → CO₃²⁻ + H₂O；CO₂ + 2NaOH → Na₂CO₃ + H₂O',
+        '过量 CO₂：CO₂ + OH⁻ → HCO₃⁻；CO₂ + NaOH → NaHCO₃',
+        '总式（CO₂ 过量）：CO₂ + OH⁻ → HCO₃⁻'
+      ],
+      tip:'无明显现象，但产物随用量改变：CO₃²⁻ → HCO₃⁻。',
+      scene:'naoh'
+    },
+{
+      q:'CO₂ 通入澄清石灰水（少量 → 过量）',
+      eq:[
+        '少量 CO₂：CO₂ + Ca²⁺ + 2OH⁻ → CaCO₃↓ + H₂O；CO₂ + Ca(OH)₂ → CaCO₃↓ + H₂O',
+        '过量 CO₂：CO₂ + CaCO₃ + H₂O → Ca²⁺ + 2HCO₃⁻；CaCO₃ + CO₂ + H₂O → Ca(HCO₃)₂',
+        '总式（CO₂ 过量）：CO₂ + OH⁻ → HCO₃⁻'
+      ],
+      tip:'少量变浑浊，过量又变澄清——CaCO₃ 能溶在过量 CO₂ 的水溶液里。',
+      scene:'lime'
+    },
+{
+      q:'SO₂ 通入 NaOH 溶液（少量 → 过量）',
+      eq:[
+        '少量 SO₂：SO₂ + 2OH⁻ → SO₃²⁻ + H₂O；SO₂ + 2NaOH → Na₂SO₃ + H₂O',
+        '过量 SO₂（生成酸式盐）：SO₂ + OH⁻ → HSO₃⁻；SO₂ + NaOH → NaHSO₃',
+        '总式（SO₂ 过量）：SO₂ + OH⁻ → HSO₃⁻'
+      ],
+      tip:'与 CO₂ 类似，但 SO₂ 酸性更强；SO₂ 过量时生成可溶的酸式盐 NaHSO₃（HSO₃⁻）。'
+    },
+{
+      q:'CO₂ 通入 Na[Al(OH)₄] 溶液（少量 → 过量）',
+      eq:[
+        '少量 CO₂：2[Al(OH)₄]⁻ + CO₂ → 2Al(OH)₃↓ + CO₃²⁻ + H₂O',
+        '过量 CO₂：[Al(OH)₄]⁻ + CO₂ → Al(OH)₃↓ + HCO₃⁻',
+        '化学方程式（过量）：Na[Al(OH)₄] + CO₂ → Al(OH)₃↓ + NaHCO₃',
+        '化学方程式（少量）：2Na[Al(OH)₄] + CO₂ → 2Al(OH)₃↓ + Na₂CO₃ + H₂O'
+      ],
+      tip:'与石灰水不同：Al(OH)₃ 不溶于碳酸，过量 CO₂ 时沉淀始终存在。'
+    },
+{
+      q:'漂白粉（Ca(ClO)₂）溶液通入 CO₂（少量 → 过量）',
+      eq:[
+        '少量 CO₂：Ca²⁺ + 2ClO⁻ + CO₂ + H₂O → CaCO₃↓ + 2HClO',
+        '化学方程式：Ca(ClO)₂ + CO₂ + H₂O → CaCO₃↓ + 2HClO',
+        'CO₂ 过量：ClO⁻ + CO₂ + H₂O → HClO + HCO₃⁻',
+        '过量 CO₂ 继续溶解 CaCO₃：CaCO₃ + CO₂ + H₂O → Ca(HCO₃)₂'
+      ],
+      tip:'酸性：H₂CO₃ > HClO > HCO₃⁻，足量 CO₂ 时只生成 HCO₃⁻；漂白粉溶液变浑浊后又变澄清，HClO 仍保留漂白性（高考高频）。'
+    },
+{
+      q:'向 Ca(HCO₃)₂ 溶液中滴加 NaOH 溶液（少量 → 过量）',
+      eq:[
+        'NaOH 少量：Ca²⁺ + HCO₃⁻ + OH⁻ → CaCO₃↓ + H₂O',
+        'NaOH 过量：Ca²⁺ + 2HCO₃⁻ + 2OH⁻ → CaCO₃↓ + CO₃²⁻ + 2H₂O'
+      ],
+      tip:'OH⁻ 先与 HCO₃⁻ 反应生成 CO₃²⁻ 和 H₂O，CO₃²⁻ 立即与 Ca²⁺ 沉淀；NaOH 过量时剩余 CO₃²⁻ 留在溶液中。记法：“少定多”。'
+    },
+{
+      q:'向 Ba(OH)₂ 溶液中滴加 NaHSO₄ 溶液（少量 → 过量）',
+      eq:[
+        'NaHSO₄ 少量：Ba²⁺ + OH⁻ + H⁺ + SO₄²⁻ → BaSO₄↓ + H₂O',
+        '恰好使 SO₄²⁻ 沉淀完全（1:1）：Ba²⁺ + 2OH⁻ + 2H⁺ + SO₄²⁻ → BaSO₄↓ + 2H₂O',
+        'NaHSO₄ 过量：Ba²⁺ 已沉淀完全，溶液呈酸性'
+      ],
+      tip:'Ba²⁺ 与 SO₄²⁻ 1:1 沉淀，OH⁻ 与 H⁺ 1:1 中和；少量者定为 1 来配平。'
+    },
+{
+      q:'向 AgNO₃ 溶液中滴加稀氨水（少量 → 过量）',
+      eq:[
+        '少量氨水：Ag⁺ + NH₃·H₂O → AgOH↓ + NH₄⁺（白色沉淀迅速变灰褐）',
+        '氨水过量：AgOH + 2NH₃·H₂O → [Ag(NH₃)₂]⁺ + OH⁻ + 2H₂O（沉淀溶解）'
+      ],
+      tip:'选修/教辅：配制银氨溶液——向 AgNO₃ 中滴加稀氨水至沉淀恰好溶解，现用现配，不能久置。'
+    },
+{
+      q:'SO₂ 通入澄清石灰水（少量 → 过量）',
+      eq:[
+        '少量 SO₂：SO₂ + Ca²⁺ + 2OH⁻ → CaSO₃↓ + H₂O；SO₂ + Ca(OH)₂ → CaSO₃↓ + H₂O',
+        'SO₂ 过量：CaSO₃ + SO₂ + H₂O → Ca(HSO₃)₂（沉淀溶解）',
+        '离子方程式（SO₂ 过量）：SO₂ + OH⁻ → HSO₃⁻'
+      ],
+      tip:'少量 SO₂ 生成白色 CaSO₃ 沉淀（变浑浊）；SO₂ 过量时沉淀溶解，生成可溶的亚硫酸氢钙 Ca(HSO₃)₂，溶液又变澄清。酸性 SO₂ 水溶液 > H₂CO₃。'
+    },
+{
+      q:'H₂S 通入 NaOH 溶液（H₂S 过量 / NaOH 过量）',
+      eq:[
+        'H₂S 过量（NaOH 少量）：H₂S + OH⁻ → HS⁻ + H₂O；H₂S + NaOH → NaHS + H₂O',
+        'NaOH 过量：H₂S + 2OH⁻ → S²⁻ + 2H₂O；H₂S + 2NaOH → Na₂S + 2H₂O'
+      ],
+      tip:'H₂S 是二元弱酸，与 CO₂、SO₂ 相似：碱少量生成酸式盐 NaHS，碱过量生成正盐 Na₂S。H₂S 有臭鸡蛋气味、剧毒。'
+    },
+{
+      q:'Na₂SiO₃ 溶液通入 CO₂（少量 → 过量）',
+      eq:[
+        '少量 CO₂：SiO₃²⁻ + CO₂ + H₂O → H₂SiO₃↓ + CO₃²⁻',
+        '化学方程式：Na₂SiO₃ + CO₂ + H₂O → H₂SiO₃↓ + Na₂CO₃',
+        'CO₂ 过量：SiO₃²⁻ + 2CO₂ + 2H₂O → H₂SiO₃↓ + 2HCO₃⁻',
+        '化学方程式：Na₂SiO₃ + 2CO₂ + 2H₂O → H₂SiO₃↓ + 2NaHCO₃'
+      ],
+      tip:'酸性 H₂CO₃ > H₂SiO₃，所以 CO₂ 通入硅酸钠溶液一定析出硅酸白色沉淀（即使 CO₂ 过量沉淀也不溶解）；CO₂ 过量时生成 HCO₃⁻。'
+    },
+{
+      q:'过量 SO₂ 通入亚硫酸盐溶液（Na₂SO₃ / CaSO₃）',
+      eq:[
+        'Na₂SO₃ 溶液：Na₂SO₃ + SO₂ + H₂O → 2NaHSO₃',
+        '离子方程式：SO₃²⁻ + SO₂ + H₂O → 2HSO₃⁻',
+        'CaSO₃ 悬浊液：CaSO₃ + SO₂ + H₂O → Ca(HSO₃)₂（沉淀溶解）'
+      ],
+      tip:'酸式盐可溶：过量 SO₂ 把正盐转化为酸式盐，CaSO₃ 沉淀也随之溶解生成 Ca(HSO₃)₂。'
+    },
+{
+      q:'CO₃²⁻ 溶液中通入过量 SO₂',
+      eq:[
+        '离子方程式：CO₃²⁻ + 2SO₂ + H₂O → CO₂↑ + 2HSO₃⁻',
+        '化学方程式（Na₂CO₃ 为例）：Na₂CO₃ + 2SO₂ + H₂O → 2NaHSO₃ + CO₂↑'
+      ],
+      tip:'H₂SO₃ 酸性强于 H₂CO₃：SO₂ 把 CO₃²⁻ 转化为 HSO₃⁻ 并放出 CO₂；SO₂ 过量时产物是酸式盐 HSO₃⁻。'
+    },
+{
+      q:'CaCO₃ 悬浊液通入过量 CO₂（沉淀溶解）',
+      eq:[
+        'CaCO₃ + CO₂ + H₂O → Ca(HCO₃)₂（沉淀溶解）',
+        '离子方程式：CaCO₃ + CO₂ + H₂O → Ca²⁺ + 2HCO₃⁻',
+        '逆向（加热）：Ca(HCO₃)₂ →(△) CaCO₃↓ + CO₂↑ + H₂O'
+      ],
+      tip:'过量 CO₂ 使难溶的 CaCO₃ 转化为可溶的 Ca(HCO₃)₂；加热或加碱又析出 CaCO₃——溶洞形成与水垢原理。'
+    },
+{
+      q:'Na₂CO₃ 溶液与乙酸（少量 → 过量）',
+      eq:[
+        '乙酸少量：CO₃²⁻ + CH₃COOH → HCO₃⁻ + CH₃COO⁻（无气泡）',
+        '乙酸过量：CO₃²⁻ + 2CH₃COOH → 2CH₃COO⁻ + H₂O + CO₂↑',
+        '化学方程式：Na₂CO₃ + CH₃COOH → NaHCO₃ + CH₃COONa',
+        '化学方程式（过量）：Na₂CO₃ + 2CH₃COOH → 2CH₃COONa + H₂O + CO₂↑'
+      ],
+      tip:'醋酸酸性强于碳酸，但 CH₃COOH 是弱酸写化学式（不拆）；乙酸少量时先生成 HCO₃⁻，过量才放出 CO₂。'
+    }
+    ]
+  },
+  {
+    t:'二、先后型 · 谁先反应（先强后弱）', kw:'先后 顺序 先强后弱 氧化性 还原性 氧化还原 谁先反应',
+    items:[
+{
+      q:'向 FeBr₂ 溶液中通入 Cl₂（少量 → 过量）',
+      eq:[
+        '少量 Cl₂（先氧化 Fe²⁺）：2Fe²⁺ + Cl₂ → 2Fe³⁺ + 2Cl⁻',
+        '继续通入（氧化 Br⁻）：2Br⁻ + Cl₂ → Br₂ + 2Cl⁻',
+        'Cl₂ 过量（总式）：2Fe²⁺ + 4Br⁻ + 3Cl₂ → 2Fe³⁺ + 2Br₂ + 6Cl⁻'
+      ],
+      tip:'还原性 Fe²⁺ > Br⁻ > Cl⁻，先强后弱。',
+      scene:'febr2'
+    },
+{
+      q:'向 FeI₂ 溶液中通入 Cl₂（少量 → 过量）',
+      eq:[
+        '少量 Cl₂（先氧化 I⁻）：2I⁻ + Cl₂ → I₂ + 2Cl⁻',
+        'I⁻ 反应完后（氧化 Fe²⁺）：2Fe²⁺ + Cl₂ → 2Fe³⁺ + 2Cl⁻',
+        'Cl₂ 过量（总式）：2Fe²⁺ + 4I⁻ + 3Cl₂ → 2Fe³⁺ + 2I₂ + 6Cl⁻'
+      ],
+      tip:'还原性 I⁻ > Fe²⁺ > Br⁻ > Cl⁻，所以 FeI₂ 先氧化 I⁻，而 FeBr₂ 先氧化 Fe²⁺。',
+      scene:'fei2cl2'
+    },
+{
+      q:'Fe 与稀硝酸（Fe 少量 → 过量）',
+      eq:[
+        'Fe 少量（硝酸过量）：Fe + 4H⁺ + NO₃⁻ → Fe³⁺ + NO↑ + 2H₂O',
+        '化学方程式：Fe + 4HNO₃(稀) → Fe(NO₃)₃ + NO↑ + 2H₂O',
+        'Fe 过量：3Fe + 8H⁺ + 2NO₃⁻ → 3Fe²⁺ + 2NO↑ + 4H₂O',
+        '化学方程式：3Fe + 8HNO₃(稀) → 3Fe(NO₃)₂ + 2NO↑ + 4H₂O'
+      ],
+      tip:'Fe 过量时，多余的 Fe 把 Fe³⁺ 还原为 Fe²⁺；酸过量时生成 Fe³⁺。',
+      scene:'fehno3'
+    },
+{
+      q:'NH₄HSO₄ 溶液与 NaOH 溶液（NaOH 少量 → 过量）',
+      eq:[
+        'NaOH 少量：H⁺ + OH⁻ → H₂O',
+        'NaOH 过量：NH₄⁺ + H⁺ + 2OH⁻ → NH₃·H₂O + H₂O'
+      ],
+      tip:'OH⁻ 先中和 H⁺，再与 NH₄⁺ 反应。'
+    },
+{
+      q:'Fe³⁺、Cu²⁺ 混合溶液中加入铁粉（先强后弱）',
+      eq:[
+        '先：2Fe³⁺ + Fe → 3Fe²⁺',
+        '后：Cu²⁺ + Fe → Fe²⁺ + Cu',
+        '足量铁粉总式：2Fe³⁺ + Cu²⁺ + 2Fe → 4Fe²⁺ + Cu'
+      ],
+      tip:'氧化性 Fe³⁺ > Cu²⁺ > Fe²⁺，铁粉先还原 Fe³⁺，再置换出 Cu。',
+      scene:'fehno3'
+    },
+{
+      q:'FeCl₃ 溶液腐蚀铜板（制印刷电路板）',
+      eq:[
+        'Cu + 2Fe³⁺ → Cu²⁺ + 2Fe²⁺',
+        '化学方程式：2FeCl₃ + Cu → 2FeCl₂ + CuCl₂'
+      ],
+      tip:'氧化性 Fe³⁺ > Cu²⁺，Fe³⁺ 把 Cu 氧化为 Cu²⁺，自身变 Fe²⁺；不是置换反应。'
+    },
+{
+      q:'向 FeCl₃ 溶液中通入 SO₂',
+      eq:[
+        '2Fe³⁺ + SO₂ + 2H₂O → 2Fe²⁺ + SO₄²⁻ + 4H⁺'
+      ],
+      tip:'Fe³⁺ 把 +4 价 S 氧化到 +6 价 SO₄²⁻（不是 SO₃²⁻）；溶液由黄色变为浅绿色。'
+    },
+{
+      q:'向 Fe(NO₃)₂ 溶液中滴加稀盐酸',
+      eq:[
+        '3Fe²⁺ + 4H⁺ + NO₃⁻ → 3Fe³⁺ + NO↑ + 2H₂O'
+      ],
+      tip:'NO₃⁻ 在中性或碱性条件下氧化性弱，遇 H⁺ 才显强氧化性：加盐酸后 Fe²⁺ 被氧化，溶液变黄并放出 NO。'
+    },
+{
+      q:'向 FeCl₂ 溶液中通入 Cl₂（少量 → 足量）',
+      eq:[
+        '2Fe²⁺ + Cl₂ → 2Fe³⁺ + 2Cl⁻',
+        '化学方程式：2FeCl₂ + Cl₂ → 2FeCl₃'
+      ],
+      tip:'Fe²⁺ 还原性强，易被 Cl₂、H₂O₂、酸性 KMnO₄ 等氧化为 Fe³⁺。'
+    },
+{
+      q:'Na₂SO₃ 溶液通入 Cl₂（少量 / 过量）',
+      eq:[
+        '离子方程式：SO₃²⁻ + Cl₂ + H₂O → SO₄²⁻ + 2Cl⁻ + 2H⁺',
+        '化学方程式：Na₂SO₃ + Cl₂ + H₂O → Na₂SO₄ + 2HCl',
+        'Cl₂ 过量：只剩余 Cl₂（溶液最终浅黄绿色），不再生成新产物'
+      ],
+      tip:'SO₃²⁻ 还原性较强，Cl₂ 少量或过量都把 SO₃²⁻ 氧化为 SO₄²⁻；Cl₂ 过量只是剩余，SO₂、Na₂SO₃ 都能使氯水褪色。'
+    }
+    ]
+  },
+  {
+    t:'三、条件、顺序与两性', kw:'两性 双水解 滴加顺序 顺序 泡沫灭火器 氨水',
+    items:[
+{
+      q:'Na[Al(OH)₄] 溶液与盐酸（少量 → 过量）',
+      eq:[
+        '少量 H⁺：[Al(OH)₄]⁻ + H⁺ → Al(OH)₃↓ + H₂O',
+        '化学方程式：Na[Al(OH)₄] + HCl → Al(OH)₃↓ + NaCl + H₂O',
+        '过量 H⁺：Al(OH)₃ + 3H⁺ → Al³⁺ + 3H₂O',
+        '总式（H⁺ 过量）：[Al(OH)₄]⁻ + 4H⁺ → Al³⁺ + 4H₂O',
+        '化学方程式（过量）：Na[Al(OH)₄] + 4HCl → AlCl₃ + NaCl + 4H₂O'
+      ],
+      tip:'少量生成沉淀，过量沉淀溶解——Al(OH)₃ 两性。',
+      scene:'naalo2hcl'
+    },
+{
+      q:'AlCl₃ 溶液与 NaOH 溶液（滴加顺序不同）',
+      eq:[
+        '向 AlCl₃ 中滴 NaOH（少量→过量）：Al³⁺ + 3OH⁻ → Al(OH)₃↓；Al(OH)₃ + OH⁻ → [Al(OH)₄]⁻',
+        '向 NaOH 中滴 AlCl₃（NaOH 过量）：Al³⁺ + 4OH⁻ → [Al(OH)₄]⁻（开始无沉淀）',
+        '继续滴加 AlCl₃：3[Al(OH)₄]⁻ + Al³⁺ → 4Al(OH)₃↓'
+      ],
+      tip:'正滴：先沉淀后溶解；反滴：先无沉淀后产生沉淀。[Al(OH)₄]⁻ 读作“四羟基合铝酸根”，旧教材写作 AlO₂⁻（偏铝酸根）。',
+      scene:'al'
+    },
+{
+      q:'NaHCO₃ 溶液与 Ca(OH)₂ 溶液（谁少量，产物不同）',
+      eq:[
+        'NaHCO₃ 少量（Ca(OH)₂ 过量）：HCO₃⁻ + Ca²⁺ + OH⁻ → CaCO₃↓ + H₂O；NaHCO₃ + Ca(OH)₂ → CaCO₃↓ + NaOH + H₂O',
+        'NaHCO₃ 过量（Ca(OH)₂ 少量）：2HCO₃⁻ + Ca²⁺ + 2OH⁻ → CaCO₃↓ + CO₃²⁻ + 2H₂O；2NaHCO₃ + Ca(OH)₂ → CaCO₃↓ + Na₂CO₃ + 2H₂O'
+      ],
+      tip:'把少量者的化学计量数定为 1，过量者“要多少有多少”。'
+    },
+{
+      q:'AlCl₃ 溶液与氨水（少量 → 过量）',
+      eq:[
+        'Al³⁺ + 3NH₃·H₂O → Al(OH)₃↓ + 3NH₄⁺',
+        '化学方程式：AlCl₃ + 3NH₃·H₂O → Al(OH)₃↓ + 3NH₄Cl',
+        '氨水过量：沉淀不溶解（Al(OH)₃ 不溶于弱碱氨水）',
+        '对比 NaOH 过量：Al(OH)₃ + OH⁻ → [Al(OH)₄]⁻'
+      ],
+      tip:'实验室制 Al(OH)₃ 用铝盐溶液和氨水，而不用 NaOH 溶液（防止过量溶解）。'
+    },
+{
+      q:'Al₂(SO₄)₃ 溶液与 NaHCO₃ 溶液（泡沫灭火器原理）',
+      eq:[
+        'Al³⁺ + 3HCO₃⁻ → Al(OH)₃↓ + 3CO₂↑'
+      ],
+      tip:'Al³⁺ 与 HCO₃⁻ 发生双水解，相互促进、进行完全：产生 CO₂ 和 Al(OH)₃ 覆盖可燃物灭火。'
+    },
+{
+      q:'FeCl₃ 溶液与 NaHCO₃ 溶液',
+      eq:[
+        'Fe³⁺ + 3HCO₃⁻ → Fe(OH)₃↓ + 3CO₂↑'
+      ],
+      tip:'Fe³⁺ 与 HCO₃⁻ 双水解：红褐色沉淀，同时产生大量气泡。'
+    },
+{
+      q:'Na[Al(OH)₄] 溶液与 AlCl₃ 溶液混合',
+      eq:[
+        '3[Al(OH)₄]⁻ + Al³⁺ → 4Al(OH)₃↓'
+      ],
+      tip:'双水解；无论滴加顺序如何都生成白色沉淀（与 AlCl₃、NaOH 滴加顺序现象不同）。'
+    },
+{
+      q:'CuSO₄ 溶液与氨水（少量 → 过量）',
+      eq:[
+        '少量氨水：Cu²⁺ + 2NH₃·H₂O → Cu(OH)₂↓ + 2NH₄⁺（蓝色沉淀）',
+        '氨水过量：Cu(OH)₂ + 4NH₃·H₂O → [Cu(NH₃)₄]²⁺ + 2OH⁻ + 4H₂O（深蓝色溶液）',
+        '总式（氨水过量）：Cu²⁺ + 4NH₃·H₂O → [Cu(NH₃)₄]²⁺ + 4H₂O',
+        '化学方程式（CuSO₄ 为例）：CuSO₄ + 4NH₃·H₂O → [Cu(NH₃)₄]SO₄ + 4H₂O'
+      ],
+      tip:'向 CuSO₄ 溶液逐滴加氨水：先析出蓝色 Cu(OH)₂ 沉淀，氨水过量后沉淀溶解，生成深蓝色的四氨合铜配离子 [Cu(NH₃)₄]²⁺。'
+    },
+{
+      q:'ZnSO₄ 溶液与 NaOH 溶液（少量 → 过量）',
+      eq:[
+        '少量 NaOH：Zn²⁺ + 2OH⁻ → Zn(OH)₂↓（白色沉淀）',
+        'NaOH 过量：Zn(OH)₂ + 2OH⁻ → [Zn(OH)₄]²⁻',
+        '旧写法：Zn(OH)₂ + 2OH⁻ → ZnO₂²⁻ + 2H₂O',
+        '总式（过量）：Zn²⁺ + 4OH⁻ → [Zn(OH)₄]²⁻'
+      ],
+      tip:'Zn(OH)₂ 是两性氢氧化物，既溶于强酸也溶于过量强碱；新教材写四羟基合锌酸根 [Zn(OH)₄]²⁻，旧教材写 ZnO₂²⁻。'
+    },
+{
+      q:'Fe³⁺、Al³⁺、Mg²⁺ 混合溶液的分离（典型流程：过量 NaOH + CO₂）',
+      eq:[
+        '加过量 NaOH：Al³⁺ + 4OH⁻ → [Al(OH)₄]⁻',
+        '同时沉淀：Fe³⁺ + 3OH⁻ → Fe(OH)₃↓；Mg²⁺ + 2OH⁻ → Mg(OH)₂↓',
+        '过滤后向滤液通足量 CO₂：[Al(OH)₄]⁻ + CO₂ → Al(OH)₃↓ + HCO₃⁻',
+        'CO₂ 少量：2[Al(OH)₄]⁻ + CO₂ → 2Al(OH)₃↓ + CO₃²⁻ + H₂O',
+        '灼烧：2Al(OH)₃ →(△) Al₂O₃ + 3H₂O'
+      ],
+      tip:'Al(OH)₃ 两性溶于过量强碱，Fe(OH)₃、Mg(OH)₂ 不溶；滤液中的 [Al(OH)₄]⁻ 用 CO₂ 沉出 Al(OH)₃（不能用过量强酸，否则沉淀溶解）；CO₂ 过量时生成 HCO₃⁻。'
+    }
+    ]
+  },
+  {
+    t:'四、浓度、温度与配比 · 同一物质不同产物', kw:'浓度 温度 配比 条件 浓 稀 加热 点燃 高温 水蒸气 强碱',
+    items:[
+{
+      q:'铜与硝酸（浓 vs 稀）',
+      eq:[
+        '浓硝酸：Cu + 4H⁺ + 2NO₃⁻ → Cu²⁺ + 2NO₂↑ + 2H₂O',
+        '稀硝酸：3Cu + 8H⁺ + 2NO₃⁻ → 3Cu²⁺ + 2NO↑ + 4H₂O'
+      ],
+      tip:'浓度不同，还原产物不同：浓硝酸 → NO₂（红棕色），稀硝酸 → NO（无色，遇空气变红棕色）。'
+    },
+{
+      q:'铜与浓硫酸（加热）',
+      eq:[
+        'Cu + 2H₂SO₄(浓) →(△) CuSO₄ + SO₂↑ + 2H₂O',
+        '稀硫酸：Cu 排在 H 后，不反应'
+      ],
+      tip:'+6 价 S 被还原为 +4 价 SO₂；硫酸既显氧化性又显酸性（生成 CuSO₄）。'
+    },
+{
+      q:'MnO₂ 与浓盐酸（实验室制 Cl₂）',
+      eq:[
+        'MnO₂ + 4H⁺ + 2Cl⁻ →(△) Mn²⁺ + Cl₂↑ + 2H₂O',
+        '化学方程式：MnO₂ + 4HCl(浓) →(△) MnCl₂ + Cl₂↑ + 2H₂O'
+      ],
+      tip:'MnO₂ 难溶于水不拆；需要浓盐酸并加热，稀盐酸还原性不够。'
+    },
+{
+      q:'Cl₂ 与 NaOH 溶液（常温 vs 加热）',
+      eq:[
+        '常温：Cl₂ + 2OH⁻ → Cl⁻ + ClO⁻ + H₂O',
+        '加热：3Cl₂ + 6OH⁻ →(△) 5Cl⁻ + ClO₃⁻ + 3H₂O'
+      ],
+      tip:'温度不同产物不同：常温得次氯酸盐（漂白液），加热时歧化生成氯酸盐。'
+    },
+{
+      q:'Fe 与 Cl₂、I₂、S 反应（氧化剂强弱不同）',
+      eq:[
+        '2Fe + 3Cl₂ →(点燃) 2FeCl₃',
+        'Fe + I₂ →(△) FeI₂',
+        'Fe + S →(△) FeS'
+      ],
+      tip:'Cl₂ 氧化性最强，把 Fe 氧化到 +3；I₂、S 只能把 Fe 氧化到 +2。无论 Cl₂ 是否过量都只生成 FeCl₃。'
+    },
+{
+      q:'Fe 与水蒸气（高温）',
+      eq:[
+        '3Fe + 4H₂O(g) →(高温) Fe₃O₄ + 4H₂'
+      ],
+      tip:'产物是 Fe₃O₄ 不是 Fe₂O₃；铁与冷水、热水都不反应，只能与高温水蒸气反应。'
+    },
+{
+      q:'Na 与 O₂（常温 vs 加热）',
+      eq:[
+        '常温：4Na + O₂ → 2Na₂O（白色）',
+        '加热：2Na + O₂ →(△) Na₂O₂（淡黄色）'
+      ],
+      tip:'条件不同产物不同：Na₂O 是碱性氧化物，Na₂O₂ 是过氧化物（氧为 −1 价）。'
+    },
+{
+      q:'Al 与 NaOH 溶液',
+      eq:[
+        '2Al + 2OH⁻ + 6H₂O → 2[Al(OH)₄]⁻ + 3H₂↑',
+        '化学方程式：2Al + 2NaOH + 6H₂O → 2Na[Al(OH)₄] + 3H₂↑（旧写 NaAlO₂）'
+      ],
+      tip:'铝既溶于强酸又溶于强碱；水是反应物，不要漏写。'
+    },
+{
+      q:'Si 与 NaOH 溶液',
+      eq:[
+        'Si + 2OH⁻ + H₂O → SiO₃²⁻ + 2H₂↑'
+      ],
+      tip:'硅与强碱溶液反应放出 H₂；SiO₂ 也能与 NaOH 溶液反应：SiO₂ + 2OH⁻ → SiO₃²⁻ + H₂O。'
+    },
+{
+      q:'Na₂S₂O₃ 溶液与稀硫酸',
+      eq:[
+        'S₂O₃²⁻ + 2H⁺ → S↓ + SO₂↑ + H₂O'
+      ],
+      tip:'生成淡黄色 S 沉淀和刺激性气味 SO₂，可用于检验 S₂O₃²⁻；Na₂S₂O₃ 常用于滴定 I₂。'
+    },
+{
+      q:'Fe 与浓硫酸（加热；铁少量 / 铁过量）',
+      eq:[
+        '铁少量（酸过量）：2Fe + 6H₂SO₄(浓) →(△) Fe₂(SO₄)₃ + 3SO₂↑ + 6H₂O',
+        '铁过量：Fe + 2H₂SO₄(浓) →(△) FeSO₄ + SO₂↑ + 2H₂O',
+        '过量铁继续还原：Fe₂(SO₄)₃ + Fe → 3FeSO₄',
+        '常温：Fe 遇浓硫酸钝化，加热才反应'
+      ],
+      tip:'浓硫酸强氧化性，把 Fe 氧化为 Fe³⁺ 自身还原为 SO₂；Fe 过量时多余的 Fe 把 Fe³⁺ 还原为 Fe²⁺，最终得 FeSO₄。注意常温钝化。'
+    },
+{
+      q:'NaCl 与浓硫酸（加热；NaCl 少量 / 过量）',
+      eq:[
+        'NaCl 少量（生成酸式盐）：NaCl + H₂SO₄(浓) →(△) NaHSO₄ + HCl↑',
+        'NaCl 过量、强热：2NaCl + H₂SO₄(浓) →(强热) Na₂SO₄ + 2HCl↑',
+        '实验室制 HCl：用 NaCl 固体与浓硫酸加热，不能用稀硫酸'
+      ],
+      tip:'难挥发性酸制易挥发性酸：浓硫酸与 NaCl 加热放出 HCl 气体；温度不高或 NaCl 少量时生成 NaHSO₄，强热且 NaCl 过量时进一步生成 Na₂SO₄。'
+    },
+{
+      q:'NH₃ 与 Cl₂ 反应（氨过量 / 氯气过量）',
+      eq:[
+        'NH₃ 过量：8NH₃ + 3Cl₂ → N₂ + 6NH₄Cl（产生白烟）',
+        'Cl₂ 过量：2NH₃ + 3Cl₂ → N₂ + 6HCl',
+        '离子方程式（NH₃ 过量，氨水表示）：8NH₃·H₂O + 3Cl₂ → N₂ + 6NH₄⁺ + 6Cl⁻ + 8H₂O'
+      ],
+      tip:'NH₃ 过量时生成 NH₄Cl 固体小颗粒，现象为白烟；Cl₂ 过量时生成 HCl，遇水蒸气形成白雾。可用浓氨水检验 Cl₂ 管道泄漏。'
+    }
+    ]
+  },
+  {
+    t:'五、教材必会 · 离子反应与基础化学方程式', kw:'教材 课本 必修 基础 必会 离子反应 化学方程式',
+    items:[
+{
+      q:'Na₂O₂ 与 H₂O、CO₂ 反应',
+      eq:[
+        '2Na₂O₂ + 2H₂O → 4NaOH + O₂↑',
+        '2Na₂O₂ + 2CO₂ → 2Na₂CO₃ + O₂'
+      ],
+      tip:'Na₂O₂ 中氧为 −1 价，反应时自身歧化：一半升到 0 价（O₂），一半降到 −2 价。Na₂O₂ 可作呼吸面具、潜水艇供氧剂。'
+    },
+{
+      q:'Fe₃O₄ 溶于盐酸',
+      eq:[
+        'Fe₃O₄ + 8H⁺ → Fe²⁺ + 2Fe³⁺ + 4H₂O'
+      ],
+      tip:'Fe₃O₄ 可看成 FeO·Fe₂O₃，溶于酸得到 Fe²⁺ 与 Fe³⁺（1:2）；它不是碱性氧化物（与酸生成两种盐）。'
+    },
+{
+      q:'Fe(OH)₂ 在空气中被氧化',
+      eq:[
+        '4Fe(OH)₂ + O₂ + 2H₂O → 4Fe(OH)₃'
+      ],
+      tip:'现象：白色沉淀 → 灰绿色 → 红褐色。Fe(OH)₂ 极易被氧化，制备时要隔绝空气。'
+    },
+{
+      q:'Fe(OH)₃ 与盐酸、Fe(OH)₃ 受热',
+      eq:[
+        'Fe(OH)₃ + 3H⁺ → Fe³⁺ + 3H₂O',
+        '2Fe(OH)₃ →(△) Fe₂O₃ + 3H₂O'
+      ],
+      tip:'红褐色沉淀溶于酸得到黄色 Fe³⁺ 溶液；受热分解为红棕色 Fe₂O₃。'
+    },
+{
+      q:'Cl₂ 溶于水',
+      eq:[
+        'Cl₂ + H₂O ⇌ H⁺ + Cl⁻ + HClO'
+      ],
+      tip:'氯水含 Cl₂、H₂O、HClO 分子和 H⁺、Cl⁻、ClO⁻、OH⁻（极少量）等；HClO 是弱酸，有漂白、杀菌作用，见光分解。'
+    },
+{
+      q:'SO₂ 溶于水',
+      eq:[
+        'SO₂ + H₂O ⇌ H₂SO₃'
+      ],
+      tip:'H₂SO₃ 是中强酸（弱酸），不稳定；SO₂ 能使品红溶液褪色，加热后恢复红色。'
+    },
+{
+      q:'CaCO₃、NaHCO₃ 与盐酸',
+      eq:[
+        'CaCO₃ + 2H⁺ → Ca²⁺ + H₂O + CO₂↑',
+        'HCO₃⁻ + H⁺ → H₂O + CO₂↑'
+      ],
+      tip:'CaCO₃ 难溶于水，写离子方程式时不能拆；HCO₃⁻ 是弱酸的酸式酸根，也不能拆。'
+    },
+{
+      q:'NaHCO₃ 受热分解',
+      eq:[
+        '2NaHCO₃ →(△) Na₂CO₃ + H₂O + CO₂↑'
+      ],
+      tip:'除杂：Na₂CO₃ 固体中混有 NaHCO₃ 可直接加热；Na₂CO₃ 溶液中混有 NaHCO₃ 应加适量 NaOH。'
+    },
+{
+      q:'Ca(HCO₃)₂ 受热分解（水垢）',
+      eq:[
+        'Ca²⁺ + 2HCO₃⁻ →(△) CaCO₃↓ + H₂O + CO₂↑'
+      ],
+      tip:'Ca(HCO₃)₂ 受热分解成 CaCO₃ 水垢；Mg(HCO₃)₂ 受热则生成更难溶的 Mg(OH)₂。'
+    },
+{
+      q:'Mg₃N₂ 与水反应',
+      eq:[
+        'Mg₃N₂ + 6H₂O → 3Mg(OH)₂↓ + 2NH₃↑'
+      ],
+      tip:'离子型氮化物水解生成氢氧化物和 NH₃；Na₃N、AlN 等水解同理。'
+    },
+{
+      q:'Al₂O₃ 的两性',
+      eq:[
+        'Al₂O₃ + 6H⁺ → 2Al³⁺ + 3H₂O',
+        'Al₂O₃ + 2OH⁻ + 3H₂O → 2[Al(OH)₄]⁻'
+      ],
+      tip:'Al₂O₃ 既是酸性氧化物又是碱性氧化物（两性氧化物），既溶于强酸又溶于强碱。'
+    },
+{
+      q:'Na 投入 CuSO₄ 溶液',
+      eq:[
+        '2Na + 2H₂O → 2Na⁺ + 2OH⁻ + H₂↑',
+        'Cu²⁺ + 2OH⁻ → Cu(OH)₂↓（蓝色）',
+        '总式：2Na + 2H₂O + Cu²⁺ → 2Na⁺ + Cu(OH)₂↓ + H₂↑'
+      ],
+      tip:'Na 先与水反应生成 OH⁻，OH⁻ 再与 Cu²⁺ 沉淀；钠不能从盐溶液中置换出铜（Na 与熔融 CuCl₂ 也不能置换出 Cu）。'
+    },
+{
+      q:'Ba(OH)₂ 溶液与稀硫酸',
+      eq:[
+        'Ba²⁺ + 2OH⁻ + 2H⁺ + SO₄²⁻ → BaSO₄↓ + 2H₂O'
+      ],
+      tip:'恰好完全反应时 Ba(OH)₂ 与 H₂SO₄ 为 1:1；溶液导电性随 BaSO₄ 沉淀和 H₂O 生成而减弱。'
+    },
+{
+      q:'实验室制 NH₃',
+      eq:[
+        '2NH₄Cl + Ca(OH)₂ →(△) CaCl₂ + 2NH₃↑ + 2H₂O'
+      ],
+      tip:'固体混合加热；不能用 NaOH（强碱腐蚀玻璃、易结块）或 NH₄NO₃（受热易爆炸）；NH₃ 用向下排空气法收集，碱石灰干燥。'
+    },
+{
+      q:'侯氏制碱法（联合制碱法）',
+      eq:[
+        'NaCl + NH₃ + CO₂ + H₂O → NaHCO₃↓ + NH₄Cl',
+        '2NaHCO₃ →(△) Na₂CO₃ + H₂O + CO₂↑'
+      ],
+      tip:'先通 NH₃ 使食盐水呈碱性，再通 CO₂；NaHCO₃ 溶解度较小先析出，母液可作氮肥，CO₂ 循环使用。'
+    }
+    ]
+  },
+  {
+    t:'六、教材与工业 · 实验室制法与工业流程', kw:'工业 实验室 制法 合成氨 硫酸 漂白粉 铝热 粗硅 盐酸',
+    items:[
+{
+      q:'合成氨',
+      eq:[
+        'N₂ + 3H₂ ⇌(高温、高压、催化剂) 2NH₃'
+      ],
+      tip:'可逆反应、放热；铁触媒作催化剂；高温（约 500 ℃）兼顾速率与平衡转化率。'
+    },
+{
+      q:'工业制硫酸',
+      eq:[
+        '2SO₂ + O₂ ⇌(催化剂、△) 2SO₃',
+        'SO₃ + H₂O → H₂SO₄'
+      ],
+      tip:'接触室中 V₂O₅ 催化氧化；实际用 98.3% 浓硫酸吸收 SO₃ 防止形成酸雾。'
+    },
+{
+      q:'工业制漂白粉 / 漂白液',
+      eq:[
+        '2Cl₂ + 2Ca(OH)₂ → CaCl₂ + Ca(ClO)₂ + 2H₂O',
+        'Cl₂ + 2NaOH → NaCl + NaClO + H₂O'
+      ],
+      tip:'用石灰乳（不是澄清石灰水）制漂白粉，有效成分是 Ca(ClO)₂；漂白液有效成分是 NaClO。'
+    },
+{
+      q:'铝热反应',
+      eq:[
+        '2Al + Fe₂O₃ →(高温) 2Fe + Al₂O₃'
+      ],
+      tip:'剧烈放热，用于焊接钢轨、冶炼 Cr、Mn 等难熔金属；铝热剂是铝粉和金属氧化物的混合物。'
+    },
+{
+      q:'工业制粗硅与高纯硅',
+      eq:[
+        'SiO₂ + 2C →(高温) Si + 2CO↑',
+        'Si + 2Cl₂ →(△) SiCl₄',
+        'SiCl₄ + 2H₂ →(高温) Si + 4HCl'
+      ],
+      tip:'制粗硅生成的是 CO 不是 CO₂；高纯硅用于芯片、太阳能电池。'
+    },
+{
+      q:'工业制盐酸',
+      eq:[
+        'H₂ + Cl₂ →(点燃) 2HCl'
+      ],
+      tip:'H₂ 在 Cl₂ 中安静燃烧，发出苍白色火焰，瓶口有白雾（HCl 遇水蒸气）。'
+    }
+    ]
+  },
+  {
+    t:'七、教辅高频 · 水溶液平衡与离子检验', kw:'教辅 易错 水溶液 平衡 电离 水解 沉淀转化 检验 滴定',
+    items:[
+{
+      q:'弱电解质的电离（醋酸、氨水）',
+      eq:[
+        'CH₃COOH ⇌ CH₃COO⁻ + H⁺',
+        'NH₃·H₂O ⇌ NH₄⁺ + OH⁻'
+      ],
+      tip:'弱酸、弱碱部分电离，用“⇌”；稀释促进电离，但离子浓度减小（冰醋酸加水导电性先增后减）。',
+      scene:'hac'
+    },
+{
+      q:'HCO₃⁻ 的电离与水解',
+      eq:[
+        '电离：HCO₃⁻ ⇌ H⁺ + CO₃²⁻',
+        '水解：HCO₃⁻ + H₂O ⇌ H₂CO₃ + OH⁻'
+      ],
+      tip:'NaHCO₃ 溶液呈碱性，说明 HCO₃⁻ 的水解程度大于电离程度；NaHSO₄ 只电离不出水解（强酸酸式盐）。'
+    },
+{
+      q:'CH₃COONa 溶液水解',
+      eq:[
+        'CH₃COO⁻ + H₂O ⇌ CH₃COOH + OH⁻'
+      ],
+      tip:'强碱弱酸盐溶液呈碱性：c(Na⁺) > c(CH₃COO⁻) > c(OH⁻) > c(H⁺)；加热促进水解。'
+    },
+{
+      q:'NH₄Cl 溶液水解',
+      eq:[
+        'NH₄⁺ + H₂O ⇌ NH₃·H₂O + H⁺'
+      ],
+      tip:'强酸弱碱盐溶液呈酸性：c(Cl⁻) > c(NH₄⁺) > c(H⁺) > c(OH⁻)；加少量盐酸抑制水解。'
+    },
+{
+      q:'FeCl₃ 水解与明矾净水',
+      eq:[
+        'Fe³⁺ + 3H₂O ⇌ Fe(OH)₃（胶体）+ 3H⁺',
+        'Al³⁺ + 3H₂O ⇌ Al(OH)₃（胶体）+ 3H⁺'
+      ],
+      tip:'配制 FeCl₃ 溶液加少量盐酸抑制水解；明矾净水利用 Al(OH)₃ 胶体吸附水中悬浮杂质，不能杀菌消毒。'
+    },
+{
+      q:'AgCl 的沉淀转化与溶解',
+      eq:[
+        'AgCl + I⁻ ⇌ AgI + Cl⁻（白色沉淀变黄色）',
+        'AgCl + 2NH₃·H₂O → [Ag(NH₃)₂]⁺ + Cl⁻ + 2H₂O（氨水过量，沉淀溶解）',
+        'AgCl + 2NH₃ → [Ag(NH₃)₂]⁺ + Cl⁻'
+      ],
+      tip:'Ksp(AgI) < Ksp(AgCl)，沉淀向更难溶方向转化；AgCl 能溶于过量氨水（配位生成二氨合银离子），AgBr、AgI 不溶于氨水。',
+      scene:'agcl'
+    },
+{
+      q:'Mg(OH)₂ 沉淀转化为 Fe(OH)₃',
+      eq:[
+        '3Mg(OH)₂ + 2Fe³⁺ → 3Mg²⁺ + 2Fe(OH)₃',
+        'Mg(OH)₂ + 2H⁺ → Mg²⁺ + 2H₂O'
+      ],
+      tip:'Ksp[Fe(OH)₃] 远小于 Ksp[Mg(OH)₂]，沉淀向更难溶的方向转化——工业除铁的原理。'
+    },
+{
+      q:'Fe³⁺ 的检验（KSCN）',
+      eq:[
+        'Fe³⁺ + 3SCN⁻ ⇌ Fe(SCN)₃（血红色）'
+      ],
+      tip:'配位反应，不是沉淀；Fe³⁺ 遇苯酚溶液也显紫色；Fe²⁺ 遇 KSCN 无现象。'
+    },
+{
+      q:'Fe²⁺ 的检验',
+      eq:[
+        'Fe²⁺ + 2OH⁻ → Fe(OH)₂↓（白色 → 灰绿 → 红褐）',
+        '3Fe²⁺ + 2[Fe(CN)₆]³⁻ → Fe₃[Fe(CN)₆]₂↓（蓝色）'
+      ],
+      tip:'K₃[Fe(CN)₆]（铁氰化钾）遇 Fe²⁺ 生成蓝色沉淀；检验 Fe²⁺ 时先加 KSCN 无现象，再加氯水变红。'
+    },
+{
+      q:'NH₄⁺ 的检验',
+      eq:[
+        'NH₄⁺ + OH⁻ →(△) NH₃↑ + H₂O'
+      ],
+      tip:'加浓 NaOH 溶液并加热，产生使湿润红色石蕊试纸变蓝的刺激性气体。'
+    },
+{
+      q:'CO₃²⁻ 的检验',
+      eq:[
+        'CO₃²⁻ + 2H⁺ → H₂O + CO₂↑',
+        'CO₂ + Ca(OH)₂ → CaCO₃↓ + H₂O'
+      ],
+      tip:'先加 CaCl₂（或 BaCl₂）生成白色沉淀，再加稀盐酸沉淀溶解并放出使澄清石灰水变浑浊的气体。'
+    },
+{
+      q:'SO₄²⁻ 与 Cl⁻ 的检验',
+      eq:[
+        'Ba²⁺ + SO₄²⁻ → BaSO₄↓（白色，不溶于盐酸）',
+        'Ag⁺ + Cl⁻ → AgCl↓（白色，不溶于稀硝酸）'
+      ],
+      tip:'SO₄²⁻：先加稀盐酸无沉淀，再加 BaCl₂ 生成白色沉淀；Cl⁻：先加稀硝酸酸化，再滴 AgNO₃ 溶液。'
+    },
+{
+      q:'苯酚钠溶液通入 CO₂',
+      eq:[
+        'C₆H₅ONa + CO₂ + H₂O → C₆H₅OH↓ + NaHCO₃'
+      ],
+      tip:'酸性 H₂CO₃ > 苯酚 > HCO₃⁻，因此只生成 NaHCO₃，不生成 Na₂CO₃；溶液变浑浊。'
+    },
+{
+      q:'乙酸与 NaHCO₃ / 食醋除水垢',
+      eq:[
+        'CH₃COOH + HCO₃⁻ → CH₃COO⁻ + H₂O + CO₂↑',
+        'CaCO₃ + 2CH₃COOH → Ca(CH₃COO)₂ + H₂O + CO₂↑'
+      ],
+      tip:'酸性 CH₃COOH > H₂CO₃；食醋除水垢（CaCO₃、Mg(OH)₂）利用上述反应；CH₃COOH 是弱酸写化学式。'
+    },
+{
+      q:'H₂O₂ 氧化 Fe²⁺',
+      eq:[
+        '2Fe²⁺ + H₂O₂ + 2H⁺ → 2Fe³⁺ + 2H₂O'
+      ],
+      tip:'H₂O₂ 作氧化剂时还原产物是 H₂O，不引入杂质；除去 FeCl₂ 溶液中的 Fe²⁺ 常用 H₂O₂。'
+    },
+{
+      q:'KMnO₄ 与草酸（H₂C₂O₄）',
+      eq:[
+        '2MnO₄⁻ + 5H₂C₂O₄ + 6H⁺ → 2Mn²⁺ + 10CO₂↑ + 8H₂O'
+      ],
+      tip:'选修/滴定：KMnO₄ 氧化草酸，自身紫红色褪去可作指示剂；H₂C₂O₄ 是二元弱酸，写化学式。'
+    },
+{
+      q:'CrO₄²⁻ 与 Cr₂O₇²⁻ 的相互转化',
+      eq:[
+        '2CrO₄²⁻ + 2H⁺ ⇌ Cr₂O₇²⁻ + H₂O（黄色 → 橙色）',
+        'Cr₂O₇²⁻ + 2OH⁻ ⇌ 2CrO₄²⁻ + H₂O（橙色 → 黄色）'
+      ],
+      tip:'酸性条件下以 Cr₂O₇²⁻（橙色）为主，碱性条件下以 CrO₄²⁻（黄色）为主；加酸/加碱平衡移动。',
+      scene:'cr'
+    }
+    ]
+  },
+  {
+    t:'八、电化学 · 原电池与电解池（选修一）', kw:'电化学 电极 原电池 电解池 燃料电池 蓄电池 腐蚀 电解 精炼 电镀',
+    items:[
+{
+      q:'Zn-Cu 原电池（稀硫酸）',
+      eq:[
+        '负极（Zn）：Zn − 2e⁻ → Zn²⁺',
+        '正极（Cu）：2H⁺ + 2e⁻ → H₂↑',
+        '总反应：Zn + 2H⁺ → Zn²⁺ + H₂↑'
+      ],
+      tip:'较活泼金属作负极，失电子发生氧化反应；电子从负极经导线流向正极，溶液中阳离子移向正极、阴离子移向负极。'
+    },
+{
+      q:'氢氧燃料电池（酸性 / 碱性介质）',
+      eq:[
+        '酸性负极：2H₂ − 4e⁻ → 4H⁺',
+        '酸性正极：O₂ + 4H⁺ + 4e⁻ → 2H₂O',
+        '碱性负极：2H₂ + 4OH⁻ − 4e⁻ → 4H₂O',
+        '碱性正极：O₂ + 2H₂O + 4e⁻ → 4OH⁻',
+        '总反应：2H₂ + O₂ → 2H₂O'
+      ],
+      tip:'燃料电池总反应就是燃烧反应；介质不同，电极反应式不同（酸性用 H⁺ 配平，碱性用 OH⁻ 配平）。'
+    },
+{
+      q:'铅蓄电池放电',
+      eq:[
+        '负极：Pb + SO₄²⁻ − 2e⁻ → PbSO₄',
+        '正极：PbO₂ + SO₄²⁻ + 4H⁺ + 2e⁻ → PbSO₄ + 2H₂O',
+        '总反应：Pb + PbO₂ + 2H₂SO₄ → 2PbSO₄ + 2H₂O'
+      ],
+      tip:'放电时硫酸浓度减小；充电时反向进行：PbSO₄ 在阳极氧化为 PbO₂，在阴极还原为 Pb。'
+    },
+{
+      q:'钢铁的吸氧腐蚀',
+      eq:[
+        '负极：2Fe − 4e⁻ → 2Fe²⁺',
+        '正极：O₂ + 2H₂O + 4e⁻ → 4OH⁻',
+        '总反应：2Fe + O₂ + 2H₂O → 2Fe(OH)₂',
+        '后续：4Fe(OH)₂ + O₂ + 2H₂O → 4Fe(OH)₃'
+      ],
+      tip:'中性或弱酸性环境以吸氧腐蚀为主；Fe(OH)₃ 失水生成铁锈（Fe₂O₃·xH₂O）。'
+    },
+{
+      q:'电解 CuCl₂ 溶液',
+      eq:[
+        '阳极：2Cl⁻ − 2e⁻ → Cl₂↑',
+        '阴极：Cu²⁺ + 2e⁻ → Cu',
+        '总反应：Cu²⁺ + 2Cl⁻ →(电解) Cu + Cl₂↑'
+      ],
+      tip:'阳极发生氧化反应（阴离子失电子），阴极发生还原反应（阳离子得电子）——“阳氧阴还”。'
+    },
+{
+      q:'氯碱工业（电解饱和食盐水）',
+      eq:[
+        '阳极：2Cl⁻ − 2e⁻ → Cl₂↑',
+        '阴极：2H₂O + 2e⁻ → H₂↑ + 2OH⁻',
+        '总反应：2Cl⁻ + 2H₂O →(电解) Cl₂↑ + H₂↑ + 2OH⁻'
+      ],
+      tip:'阴极区生成 NaOH；用阳离子交换膜防止 Cl₂ 与 NaOH 反应、避免 H₂ 与 Cl₂ 混合爆炸。'
+    },
+{
+      q:'电解熔融 Al₂O₃ 制铝',
+      eq:[
+        '阴极：Al³⁺ + 3e⁻ → Al',
+        '阳极：2O²⁻ − 4e⁻ → O₂↑',
+        '总反应：2Al₂O₃ →(电解) 4Al + 3O₂↑'
+      ],
+      tip:'加冰晶石（Na₃AlF₆）降低熔点；阳极石墨被 O₂ 氧化成 CO₂需定期更换；不能电解 AlCl₃ 溶液制铝。'
+    },
+{
+      q:'电解精炼铜 / 电镀铜',
+      eq:[
+        '粗铜精炼阳极（粗铜）：Cu − 2e⁻ → Cu²⁺',
+        '阴极（纯铜）：Cu²⁺ + 2e⁻ → Cu'
+      ],
+      tip:'粗铜中比铜活泼的 Zn、Fe 也失电子进入溶液，Ag、Au 等形成阳极泥；电镀时镀层金属作阳极、待镀件作阴极。'
+    }
+    ]
+  },
+  {
+    t:'九、有机 · 必修二典型反应方程式', kw:'有机 必修二 酯化 加聚 取代 加成 皂化',
+    items:[
+{
+      q:'甲烷与氯气（光照取代）',
+      eq:[
+        'CH₄ + Cl₂ →(光照) CH₃Cl + HCl',
+        'CH₃Cl + Cl₂ →(光照) CH₂Cl₂ + HCl（继续取代可得 CHCl₃、CCl₄）'
+      ],
+      tip:'取代反应，条件光照；产物是混合物，CH₃Cl 是气体，其余为油状液体。'
+    },
+{
+      q:'乙烯的加成反应',
+      eq:[
+        'CH₂=CH₂ + Br₂ → CH₂BrCH₂Br',
+        'CH₂=CH₂ + H₂O →(催化剂、加热加压) CH₃CH₂OH'
+      ],
+      tip:'乙烯使溴水褪色（加成）；使酸性 KMnO₄ 溶液褪色是氧化反应，可用来鉴别乙烯与甲烷。'
+    },
+{
+      q:'乙烯加聚反应',
+      eq:[
+        'nCH₂=CH₂ →(催化剂) [CH₂−CH₂]ₙ'
+      ],
+      tip:'加聚反应；聚乙烯无固定熔点，线型结构时可热塑。'
+    },
+{
+      q:'苯的溴代反应',
+      eq:[
+        'C₆H₆ + Br₂ →(FeBr₃) C₆H₅Br + HBr'
+      ],
+      tip:'取代反应，需 FeBr₃ 催化；苯与溴水不反应（只萃取溴水中的溴）；溴苯密度大于水、不溶于水。'
+    },
+{
+      q:'乙醇催化氧化',
+      eq:[
+        '2CH₃CH₂OH + O₂ →(Cu 或 Ag，△) 2CH₃CHO + 2H₂O'
+      ],
+      tip:'Cu 作催化剂：铜丝先变黑（生成 CuO）后变红；乙醇去氢氧化为乙醛（结构中的 —CH₂OH 变为 —CHO）。'
+    },
+{
+      q:'酯化反应',
+      eq:[
+        'CH₃COOH + CH₃CH₂OH ⇌(浓硫酸，△) CH₃COOCH₂CH₃ + H₂O'
+      ],
+      tip:'酸脱羟基、醇脱氢（同位素 ¹⁸O 示踪）；浓硫酸作催化剂和吸水剂；饱和 Na₂CO₃ 溶液收集乙酸乙酯并除去酸和醇。'
+    },
+{
+      q:'乙酸乙酯的水解',
+      eq:[
+        'CH₃COOCH₂CH₃ + H₂O ⇌(稀硫酸，△) CH₃COOH + CH₃CH₂OH'
+      ],
+      tip:'酸性水解可逆；碱性水解（NaOH）生成 CH₃COONa，水解趋于完全（皂化）。'
+    },
+{
+      q:'葡萄糖的银镜反应',
+      eq:[
+        'CH₂OH(CHOH)₄CHO + 2Ag(NH₃)₂OH →(△) CH₂OH(CHOH)₄COONH₄ + 2Ag↓ + 3NH₃ + H₂O'
+      ],
+      tip:'银氨溶液、水浴加热生成光亮银镜；葡萄糖是还原糖，与新制 Cu(OH)₂ 共热生成砖红色 Cu₂O。'
+    },
+{
+      q:'蔗糖 / 淀粉的水解',
+      eq:[
+        'C₁₂H₂₂O₁₁ + H₂O →(稀硫酸，△) C₆H₁₂O₆（葡萄糖）+ C₆H₁₂O₆（果糖）',
+        '(C₆H₁₀O₅)ₙ + nH₂O →(酸或酶) nC₆H₁₂O₆'
+      ],
+      tip:'检验水解产物葡萄糖前，先加 NaOH 中和稀硫酸至碱性，再加新制 Cu(OH)₂ 加热。'
+    },
+{
+      q:'油脂的皂化反应',
+      eq:[
+        '(C₁₇H₃₅COO)₃C₃H₅ + 3NaOH →(△) 3C₁₇H₃₅COONa + C₃H₅(OH)₃'
+      ],
+      tip:'硬脂酸甘油酯在碱性条件下水解生成硬脂酸钠（肥皂主要成分）和甘油；油脂不是高分子。'
+    }
+    ]
+  }
+];
+
+/* ================= 速查库增补：新场景绑定 + 更多高考/教材/教辅方程式 + 中文检索别名 ================= */
+(function(){
+  const find=q=>{for(const g of GAOKAO_BANK){for(const it of g.items){if(it.q===q)return it;}}return null;};
+  const bind=(q,sc)=>{const it=find(q); if(it) it.scene=sc;};
+  bind('SO₂ 通入 NaOH 溶液（少量 → 过量）','so2naoh');
+  bind('SO₂ 通入澄清石灰水（少量 → 过量）','so2lime');
+  bind('H₂S 通入 NaOH 溶液（H₂S 过量 / NaOH 过量）','h2snaoh');
+  bind('Na₂CO₃ 溶液与乙酸（少量 → 过量）','na2co3hac');
+  bind('AlCl₃ 溶液与氨水（少量 → 过量）','alnh3');
+  bind('CuSO₄ 溶液与氨水（少量 → 过量）','cunh3');
+  const bad=find('Fe³⁺、Cu²⁺ 混合溶液中加入铁粉（先强后弱）'); if(bad) delete bad.scene;
+
+  /* ---- 一、连续型（+3） ---- */
+  GAOKAO_BANK[0].items.push(
+    {q:'KAl(SO₄)₂ 溶液与 Ba(OH)₂ 溶液（少量 / 过量）',
+     eq:['Ba(OH)₂ 少量（Al³⁺ 过量）：2Al³⁺ + 3SO₄²⁻ + 3Ba²⁺ + 6OH⁻ → 2Al(OH)₃↓ + 3BaSO₄↓',
+         'Ba(OH)₂ 过量（Al³⁺ 少量）：Al³⁺ + 2SO₄²⁻ + 2Ba²⁺ + 4OH⁻ → [Al(OH)₄]⁻ + 2BaSO₄↓',
+         '化学方程式（少量）：2KAl(SO₄)₂ + 3Ba(OH)₂ → 2Al(OH)₃↓ + 3BaSO₄↓ + K₂SO₄',
+         '化学方程式（过量）：KAl(SO₄)₂ + 2Ba(OH)₂ → K[Al(OH)₄] + 2BaSO₄↓（KAlO₂ 为旧写法）'],
+     tip:'明矾与 Ba(OH)₂ 是“量不同产物不同”的经典模型：SO₄²⁻ 与 Ba²⁺ 按 1:1 生成 BaSO₄；OH⁻ 先让 Al³⁺ 全部变成 Al(OH)₃ 沉淀，过量再溶解为 [Al(OH)₄]⁻。'},
+    {q:'NaHSO₄ 溶液与 Ba(OH)₂ 溶液（少量 / 过量）',
+     eq:['NaHSO₄ 少量（Ba(OH)₂ 过量）：H⁺ + SO₄²⁻ + Ba²⁺ + OH⁻ → BaSO₄↓ + H₂O',
+         'NaHSO₄ 过量（Ba(OH)₂ 少量）：2H⁺ + SO₄²⁻ + Ba²⁺ + 2OH⁻ → BaSO₄↓ + 2H₂O',
+         '化学方程式：NaHSO₄ + Ba(OH)₂ → BaSO₄↓ + NaOH + H₂O',
+         '化学方程式（NaHSO₄ 过量）：2NaHSO₄ + Ba(OH)₂ → BaSO₄↓ + Na₂SO₄ + 2H₂O'],
+     tip:'按“少定多变”：把少量的 NaHSO₄ 定为 1，Ba(OH)₂ 过量时 OH⁻ 足量，H⁺ 恰好被中和；反过来 Ba(OH)₂ 少量时，2 个 H⁺ 都由过量的 NaHSO₄ 提供。'},
+    {q:'Mg(HCO₃)₂ 溶液与 Ca(OH)₂ 溶液（少量 / 过量）',
+     eq:['Ca(OH)₂ 少量：Mg²⁺ + 2HCO₃⁻ + Ca²⁺ + 2OH⁻ → MgCO₃↓ + CaCO₃↓ + 2H₂O',
+         'Ca(OH)₂ 过量：Mg²⁺ + 2HCO₃⁻ + 2Ca²⁺ + 4OH⁻ → Mg(OH)₂↓ + 2CaCO₃↓ + 2H₂O',
+         '化学方程式（少量）：Mg(HCO₃)₂ + Ca(OH)₂ → MgCO₃↓ + CaCO₃↓ + 2H₂O',
+         '化学方程式（过量）：Mg(HCO₃)₂ + 2Ca(OH)₂ → Mg(OH)₂↓ + 2CaCO₃↓ + 2H₂O'],
+     tip:'Ca(OH)₂ 过量时 OH⁻ 充足，Mg²⁺ 生成更难溶的 Mg(OH)₂；少量时 OH⁻ 只够与 HCO₃⁻ 反应，Mg²⁺ 以 MgCO₃ 形式沉淀。'}
+  );
+
+  /* ---- 二、先后型（+4） ---- */
+  GAOKAO_BANK[1].items.push(
+    {q:'向 FeCl₃ 溶液中加入 KI 溶液',
+     eq:['2Fe³⁺ + 2I⁻ → 2Fe²⁺ + I₂',
+         '2FeCl₃ + 2KI → 2FeCl₂ + I₂ + 2KCl'],
+     tip:'氧化性 Fe³⁺ > I₂，Fe³⁺ 把 I⁻ 氧化成 I₂（遇淀粉变蓝），自身被还原为 Fe²⁺，溶液由黄色变为浅绿色。'},
+    {q:'向 Fe(NO₃)₂ 溶液中滴加稀盐酸（或稀硫酸）',
+     eq:['3Fe²⁺ + 4H⁺ + NO₃⁻ → 3Fe³⁺ + NO↑ + 2H₂O'],
+     tip:'NO₃⁻ 在中性条件下氧化性很弱，加入 H⁺ 后相当于形成稀硝酸，强氧化性把 Fe²⁺ 氧化为 Fe³⁺（溶液变黄），同时放出无色 NO（遇空气变红棕色）。'},
+    {q:'向 FeCl₂ 溶液中通入 Cl₂（少量 / 足量）',
+     eq:['2Fe²⁺ + Cl₂ → 2Fe³⁺ + 2Cl⁻',
+         '2FeCl₂ + Cl₂ → 2FeCl₃'],
+     tip:'Cl₂ 少量时 Fe²⁺ 部分被氧化，溶液浅绿变黄；Cl₂ 足量后 Fe²⁺ 全部被氧化为 Fe³⁺，过量 Cl₂ 使溶液呈黄绿色。'}
+  );
+
+  /* ---- 三、条件、顺序与两性（+2） ---- */
+  GAOKAO_BANK[2].items.push(
+    {q:'AlCl₃ 溶液与 Na[Al(OH)₄] 溶液混合',
+     eq:['Al³⁺ + 3[Al(OH)₄]⁻ → 4Al(OH)₃↓',
+         'AlCl₃ + 3Na[Al(OH)₄] → 4Al(OH)₃↓ + 3NaCl'],
+     tip:'Al³⁺ 水解显酸性、[Al(OH)₄]⁻ 水解显碱性，二者相互促进生成 Al(OH)₃ 沉淀（双水解反应），与泡沫灭火器原理相似。'},
+    {q:'CuSO₄ 溶液与 H₂S 反应',
+     eq:['Cu²⁺ + H₂S → CuS↓ + 2H⁺',
+         'CuSO₄ + H₂S → CuS↓ + H₂SO₄'],
+     tip:'CuS 极难溶（Ksp 极小），弱酸 H₂S 也能使 Cu²⁺ 沉淀为黑色 CuS，这是“弱酸不能制强酸”的一个例外。'}
+  );
+
+  /* ---- 四、浓度、温度与配比（+4） ---- */
+  GAOKAO_BANK[3].items.push(
+    {q:'Mg 在 CO₂ 中燃烧',
+     eq:['2Mg + CO₂ →(点燃) 2MgO + C'],
+     tip:'镁条在 CO₂ 中继续燃烧，发出耀眼白光，生成白色 MgO 粉末和黑色 C 颗粒；活泼金属（Mg、Na 等）着火不能用 CO₂ 灭火器。'},
+    {q:'NO₂ 溶于水与 NO 的转化',
+     eq:['3NO₂ + H₂O → 2HNO₃ + NO',
+         '2NO + O₂ → 2NO₂'],
+     tip:'NO₂ 是红棕色气体，溶于水生成 HNO₃ 和 NO（无色）；NO 遇空气又变红棕色。工业制硝酸时尾气需用碱液吸收，不能直接排放。'},
+    {q:'KMnO₄ 与浓盐酸（常温制 Cl₂）',
+     eq:['2MnO₄⁻ + 16H⁺ + 10Cl⁻ → 2Mn²⁺ + 5Cl₂↑ + 8H₂O',
+         '2KMnO₄ + 16HCl(浓) → 2KCl + 2MnCl₂ + 5Cl₂↑ + 8H₂O'],
+     tip:'KMnO₄ 氧化性比 MnO₂ 强，常温下即可把浓盐酸氧化为 Cl₂，不需加热；紫红色溶液褪去，产生黄绿色气体。'},
+    {q:'“84 消毒液”与洁厕灵混用（生活情境）',
+     eq:['ClO⁻ + Cl⁻ + 2H⁺ → Cl₂↑ + H₂O',
+         'NaClO + 2HCl → NaCl + Cl₂↑ + H₂O'],
+     tip:'84 消毒液的有效成分是 NaClO（ClO⁻，氧化剂），洁厕灵含盐酸（Cl⁻，还原剂）；酸性条件下发生归中反应放出有毒 Cl₂，所以二者绝对不能混用。'}
+  );
+
+  /* ---- 五、教材必会（+3） ---- */
+  GAOKAO_BANK[4].items.push(
+    {q:'NaHCO₃ 溶液与 NaOH 溶液',
+     eq:['HCO₃⁻ + OH⁻ → CO₃²⁻ + H₂O',
+         'NaHCO₃ + NaOH → Na₂CO₃ + H₂O'],
+     tip:'HCO₃⁻ 既能与 H⁺ 反应放出 CO₂，又能与 OH⁻ 反应生成 CO₃²⁻，是“两性酸式酸根”的典型代表。'},
+    {q:'SO₂ 与 H₂O₂ 反应',
+     eq:['SO₂ + H₂O₂ → H₂SO₄',
+         'SO₂ + H₂O₂ → 2H⁺ + SO₄²⁻'],
+     tip:'H₂O₂ 是强氧化剂，把 +4 价 S 氧化为 +6 价生成硫酸（不是 H₂SO₃）；这是除去 SO₂ 的一种方法。'},
+    {q:'Fe 与 FeCl₃ 溶液反应',
+     eq:['Fe + 2Fe³⁺ → 3Fe²⁺',
+         'Fe + 2FeCl₃ → 3FeCl₂'],
+     tip:'Fe³⁺ 氧化性较强，能被 Fe 还原为 Fe²⁺；溶液由黄色变为浅绿色。据此可知氧化性 Fe³⁺ > Fe²⁺。'}
+  );
+
+  /* ---- 六、教材与工业（+3） ---- */
+  GAOKAO_BANK[5].items.push(
+    {q:'海水提溴（氧化与吸收富集两步）',
+     eq:['氧化：Cl₂ + 2Br⁻ → 2Cl⁻ + Br₂；Cl₂ + 2NaBr → 2NaCl + Br₂',
+         '吸收富集：Br₂ + SO₂ + 2H₂O → 2Br⁻ + SO₄²⁻ + 4H⁺（化学：Br₂ + SO₂ + 2H₂O → H₂SO₄ + 2HBr）'],
+     tip:'海水提溴流程：浓缩酸化 → 通 Cl₂ 氧化 → 热空气吹出 Br₂ → 用 SO₂ 水溶液吸收（把 Br₂ 还原为 Br⁻ 富集）→ 再通 Cl₂ 氧化得到 Br₂。'},
+    {q:'海带提碘（H₂O₂ 氧化 I⁻）',
+     eq:['2I⁻ + H₂O₂ + 2H⁺ → I₂ + 2H₂O',
+         '2KI + H₂O₂ + H₂SO₄ → I₂ + K₂SO₄ + 2H₂O'],
+     tip:'海带灼烧 → 浸泡 → 过滤 → 酸化 → 加 H₂O₂ 把 I⁻ 氧化为 I₂（淀粉溶液变蓝）→ 用 CCl₄ 萃取、分液。'},
+    {q:'海水提镁（沉淀 Mg²⁺、制 MgCl₂ 与电解）',
+     eq:['沉淀：Mg²⁺ + Ca(OH)₂ → Mg(OH)₂↓ + Ca²⁺',
+         '溶解：Mg(OH)₂ + 2HCl → MgCl₂ + 2H₂O',
+         '电解：MgCl₂(熔融) →(电解) Mg + Cl₂↑'],
+     tip:'贝壳煅烧成 CaO → 制 Ca(OH)₂ 沉淀 Mg²⁺ → 盐酸溶解 → 结晶 MgCl₂·6H₂O → 在 HCl 气流中加热脱水 → 电解熔融 MgCl₂（不电解 MgO，因其熔点太高）。'}
+  );
+
+  /* ---- 七、教辅高频（+1） ---- */
+  GAOKAO_BANK[6].items.push(
+    {q:'Na₂S 溶液的水解（显碱性）',
+     eq:['S²⁻ + H₂O ⇌ HS⁻ + OH⁻',
+         'HS⁻ + H₂O ⇌ H₂S + OH⁻'],
+     tip:'Na₂S 是强碱弱酸盐，S²⁻ 分步水解使溶液显碱性；多元弱酸根的水解以第一步为主。'}
+  );
+
+  /* ---- 八、电化学（+1） ---- */
+  GAOKAO_BANK[7].items.push(
+    {q:'电解 CuSO₄ 溶液（惰性电极）',
+     eq:['2Cu²⁺ + 2H₂O →(电解) 2Cu + O₂↑ + 4H⁺',
+         '2CuSO₄ + 2H₂O →(电解) 2Cu + O₂↑ + 2H₂SO₄'],
+     tip:'阴极 Cu²⁺ 得电子析出红色 Cu，阳极（惰性）水失电子放出 O₂、同时生成 H⁺；溶液蓝色变浅、酸性增强。若阳极为 Cu（电镀/精炼），则溶液中 c(Cu²⁺) 基本不变。'}
+  );
+
+  /* ---- 九、有机（+7） ---- */
+  GAOKAO_BANK[8].items.push(
+    {q:'苯的硝化反应',
+     eq:['C₆H₆ + HNO₃(浓) →(浓硫酸, 50~60℃) C₆H₅NO₂ + H₂O'],
+     tip:'水浴加热；浓硫酸作催化剂和吸水剂；硝基苯有苦杏仁味、不溶于水且密度比水大，有毒。'},
+    {q:'苯与氢气加成',
+     eq:['C₆H₆ + 3H₂ →(Ni, Δ) C₆H₁₂'],
+     tip:'苯环中的碳碳键是介于单键和双键之间的独特键；加氢需 Ni 作催化剂并加热，说明苯比烯烃难加成。'},
+    {q:'乙醇与钠反应',
+     eq:['2CH₃CH₂OH + 2Na → 2CH₃CH₂ONa + H₂↑'],
+     tip:'钠沉在乙醇底部，缓慢产生气泡，比钠与水反应平缓；说明乙醇羟基上的 H 不如水中的 H 活泼。'},
+    {q:'乙醇制乙烯（消去反应）',
+     eq:['CH₃CH₂OH →(浓硫酸, 170℃) CH₂=CH₂↑ + H₂O'],
+     tip:'浓硫酸作催化剂和脱水剂；温度计水银球插入液面以下，迅速升温到 170℃（140℃ 主要生成乙醚）。'},
+    {q:'乙醛与新制 Cu(OH)₂ 悬浊液',
+     eq:['CH₃CHO + 2Cu(OH)₂ + NaOH →(Δ) CH₃COONa + Cu₂O↓ + 3H₂O'],
+     tip:'出现砖红色沉淀 Cu₂O；新制 Cu(OH)₂ 悬浊液需现配（NaOH 过量），加热至沸腾；醛基被氧化为羧酸根。'},
+    {q:'乙醛的银镜反应',
+     eq:['CH₃CHO + 2Ag(NH₃)₂OH →(Δ) CH₃COONH₄ + 2Ag↓ + 3NH₃ + H₂O'],
+     tip:'试管内壁出现光亮银镜；银氨溶液现配现用、碱性条件下反应，用于检验醛基。'},
+    {q:'葡萄糖与新制 Cu(OH)₂ 悬浊液',
+     eq:['CH₂OH(CHOH)₄CHO + 2Cu(OH)₂ + NaOH →(Δ) CH₂OH(CHOH)₄COONa + Cu₂O↓ + 3H₂O'],
+     tip:'葡萄糖含醛基，能把新制 Cu(OH)₂ 还原为砖红色 Cu₂O，说明葡萄糖是还原性糖。'}
+  );
+})();
+
+/* ---- 中文名 → 化学式（搜索转换用；条目里出现中文名时也会自动扩展） ---- */
+const CN2F={
+  '氢氧化铝':['Al(OH)3'],'氧化铝':['Al2O3'],'偏铝酸钠':['NaAlO2','Na[Al(OH)4]','[Al(OH)4]-'],'四羟基合铝酸钠':['Na[Al(OH)4]','[Al(OH)4]-'],'四羟基合铝酸根':['[Al(OH)4]-'],'四羟基合铝离子':['[Al(OH)4]-'],
+  '氯化铝':['AlCl3'],'硫酸铝':['Al2(SO4)3'],'明矾':['KAl(SO4)2'],'铝热反应':['Al','Fe2O3'],'铝':['Al','Al3+'],'铝离子':['Al3+'],'偏铝酸根':['AlO2-','[Al(OH)4]-'],'铝酸钠':['NaAlO2','Na[Al(OH)4]'],
+  '氢氧化钠':['NaOH'],'烧碱':['NaOH'],'火碱':['NaOH'],'苛性钠':['NaOH'],'氢氧化钙':['Ca(OH)2'],'熟石灰':['Ca(OH)2'],'消石灰':['Ca(OH)2'],'生石灰':['CaO'],'石灰水':['Ca(OH)2'],'澄清石灰水':['Ca(OH)2'],'石灰乳':['Ca(OH)2'],'碱石灰':['CaO','NaOH'],'氢氧化钡':['Ba(OH)2'],'氢氧化钾':['KOH'],'氢氧化铜':['Cu(OH)2'],'氢氧化铁':['Fe(OH)3'],'氢氧化亚铁':['Fe(OH)2'],'氢氧化镁':['Mg(OH)2'],'氢氧化锌':['Zn(OH)2'],'氢氧化铵':['NH3·H2O'],
+  '碳酸钙':['CaCO3'],'石灰石':['CaCO3'],'碳酸钠':['Na2CO3'],'纯碱':['Na2CO3'],'苏打':['Na2CO3'],'碳酸氢钠':['NaHCO3'],'小苏打':['NaHCO3'],'碳酸氢钙':['Ca(HCO3)2'],'碳酸氢镁':['Mg(HCO3)2'],'碳酸氢铵':['NH4HCO3'],'碳酸氢钾':['KHCO3'],'碳酸铵':['(NH4)2CO3'],'碳酸钡':['BaCO3'],'碳酸镁':['MgCO3'],'碳酸':['H2CO3'],'碳':['CO2','CO3 2-','HCO3-'],'二氧化碳':['CO2'],'一氧化碳':['CO'],'干冰':['CO2'],'碳酸根':['CO3 2-'],'碳酸氢根':['HCO3-'],
+  '二氧化硫':['SO2'],'三氧化硫':['SO3'],'亚硫酸钠':['Na2SO3'],'亚硫酸氢钠':['NaHSO3'],'亚硫酸钙':['CaSO3'],'亚硫酸氢钙':['Ca(HSO3)2'],'亚硫酸':['H2SO3'],'亚硫酸根':['SO3 2-'],'硫酸':['H2SO4'],'硫酸根':['SO4 2-'],'硫酸氢钠':['NaHSO4'],'硫酸氢铵':['NH4HSO4'],'硫酸钡':['BaSO4'],'硫酸钙':['CaSO4'],'石膏':['CaSO4'],'硫酸钠':['Na2SO4'],'硫':['SO2','H2S','SO4 2-','S2-'],'硫离子':['S2-'],'硫化氢':['H2S'],'氢硫酸':['H2S'],'硫化钠':['Na2S'],'硫氢化钠':['NaHS'],'硫氢根':['HS-'],
+  '盐酸':['HCl'],'氯化氢':['HCl'],'氯化钠':['NaCl'],'食盐水':['NaCl'],'氯化钾':['KCl'],'氯化银':['AgCl'],'溴化银':['AgBr'],'碘化银':['AgI'],'氯化铁':['FeCl3'],'氯化亚铁':['FeCl2'],'氯化铜':['CuCl2'],'氯化镁':['MgCl2'],'氯化铵':['NH4Cl'],'氯化钙':['CaCl2'],'硝酸':['HNO3'],'硝酸根':['NO3-'],'硝酸银':['AgNO3'],'硝酸钠':['NaNO3'],'硝酸亚铁':['Fe(NO3)2'],'硝酸铁':['Fe(NO3)3'],'硝酸铵':['NH4NO3'],'硝酸铜':['Cu(NO3)2'],'硫酸铜':['CuSO4'],'胆矾':['CuSO4'],'蓝矾':['CuSO4'],'硫酸亚铁':['FeSO4'],'绿矾':['FeSO4'],'硫酸铁':['Fe2(SO4)3'],'硫酸铵':['(NH4)2SO4'],
+  '氯气':['Cl2'],'氯离子':['Cl-'],'氯':['Cl','Cl2','Cl-'],'次氯酸':['HClO'],'次氯酸钙':['Ca(ClO)2'],'次氯酸钠':['NaClO'],'漂白粉':['Ca(ClO)2'],'漂粉精':['Ca(ClO)2'],'84消毒液':['NaClO'],'漂白液':['NaClO'],'高锰酸钾':['KMnO4'],'锰酸钾':['K2MnO4'],'高锰酸根':['MnO4-'],'重铬酸钾':['K2Cr2O7'],'铬酸钾':['K2CrO4'],'铬酸根':['CrO4 2-'],'重铬酸根':['Cr2O7 2-'],'高氯酸':['HClO4'],
+  '硅酸钠':['Na2SiO3'],'水玻璃':['Na2SiO3'],'泡花碱':['Na2SiO3'],'硅酸':['H2SiO3'],'二氧化硅':['SiO2'],'硅':['Si'],'硅酸根':['SiO3 2-'],'过氧化钠':['Na2O2'],'氧化钠':['Na2O'],'氧化铁':['Fe2O3'],'铁红':['Fe2O3'],'四氧化三铁':['Fe3O4'],'磁铁矿':['Fe3O4'],'氧化亚铁':['FeO'],'氧化铜':['CuO'],'氧化镁':['MgO'],'氧化钙':['CaO'],'氧化锌':['ZnO'],
+  '锌':['Zn'],'锌离子':['Zn2+'],'锌酸钠':['Na2ZnO2','[Zn(OH)4]2-'],'四羟基合锌酸钠':['Na2[Zn(OH)4]'],'四羟基合锌酸根':['[Zn(OH)4]2-'],
+  '铁':['Fe','Fe2+','Fe3+'],'铁离子':['Fe3+'],'亚铁离子':['Fe2+'],'铜':['Cu','Cu2+'],'铜离子':['Cu2+'],'镁':['Mg','Mg2+'],'镁离子':['Mg2+'],'钠':['Na','Na+'],'钠离子':['Na+'],'钾':['K+','KOH','KMnO4'],'钾离子':['K+'],'钙离子':['Ca2+'],'钡离子':['Ba2+'],'银':['Ag','Ag+'],'银离子':['Ag+'],'氢离子':['H+'],'氢氧根':['OH-'],'铵根':['NH4+'],'硫酸根离子':['SO4 2-'],
+  '溴':['Br2'],'溴离子':['Br-'],'溴化钠':['NaBr'],'溴化亚铁':['FeBr2'],'溴化铁':['FeBr3'],'碘':['I2','I-'],'碘离子':['I-'],'碘化钾':['KI'],'碘化亚铁':['FeI2'],'碘酸钠':['NaIO3'],'二氧化氮':['NO2'],'四氧化二氮':['N2O4'],'一氧化氮':['NO'],'氨气':['NH3'],'氨':['NH3'],'氨水':['NH3·H2O','NH3'],'一水合氨':['NH3·H2O'],'氮气':['N2'],'氮':['NH3','NO3-','NO2','NO'],'氧气':['O2'],'氢气':['H2'],'水':['H2O'],'双氧水':['H2O2'],'过氧化氢':['H2O2'],'硫化铜':['CuS'],'氯化亚铜':['CuCl'],'氧化亚铜':['Cu2O'],
+  '乙酸':['CH3COOH'],'醋酸':['CH3COOH'],'乙酸钠':['CH3COONa'],'醋酸钠':['CH3COONa'],'乙酸乙酯':['CH3COOCH2CH3'],'乙酸根':['CH3COO-'],'乙醇':['C2H5OH','CH3CH2OH'],'酒精':['C2H5OH'],'乙烯':['C2H4','CH2=CH2'],'甲烷':['CH4'],'苯':['C6H6'],'苯酚':['C6H5OH'],'苯甲酸':['C6H5COOH'],'硝基苯':['C6H5NO2'],'甲苯':['C7H8'],'葡萄糖':['C6H12O6'],'蔗糖':['C12H22O11'],'淀粉':['(C6H10O5)n'],'纤维素':['(C6H10O5)n'],'油脂':['油脂'],'甘油':['C3H8O3'],'乙醛':['CH3CHO'],'甲醛':['HCHO'],'丙酮':['CH3COCH3'],'肥皂':['硬脂酸钠'],'硬脂酸钠':['C17H35COONa'],'苯乙烯':['C8H8'],'乙炔':['C2H2'],'甲醇':['CH3OH'],'草酸':['H2C2O4'],'苯磺酸':['C6H5SO3H'],
+  '四羟基':['[Al(OH)4]-','AlO2-'],'四氨合铜':['[Cu(NH3)4]2+','Cu(NH3)4'],'四氨合铜离子':['[Cu(NH3)4]2+'],'铜氨溶液':['[Cu(NH3)4]2+'],'浓硫酸':[],'稀硫酸':[],'浓盐酸':[],'稀盐酸':[],'浓硝酸':[],'稀硝酸':[],'稀氨水':[],'浓氨水':[],'铝热剂':['Al','Fe2O3']
+};
+const CN_KEYS=Object.keys(CN2F).sort((a,b)=>b.length-a.length);
+
+let sceneId='lime';
+let S=SCENES[sceneId];
+let dose=0, playing=false, speed=0.3, solved=false, picked=-1, stopDose=null, playMode=null, activeTab='micro';
+const STEP_SEC=1.4;
+const isMobile=()=>window.matchMedia('(max-width:700px)').matches;
+
+/* ============ 粒子系统 ============ */
+const P={list:[],gas:[],flashes:[]};
+let microCV,microCtx,macroCV,macroCtx,curveCV,curveCtx;
+let dpr=1, mw=0,mh=0, gw=0,gh=0;
+
+function resizeCanvas(cv,ctx){
+  const r=cv.getBoundingClientRect();
+  dpr=Math.min(window.devicePixelRatio||1,2);
+  cv.width=Math.max(1,Math.round(r.width*dpr));
+  cv.height=Math.max(1,Math.round(r.height*dpr));
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  return {w:r.width,h:r.height};
+}
+function resizeAll(){
+  const a=resizeCanvas(microCV,microCtx); mw=a.w;mh=a.h;
+  const b=resizeCanvas(macroCV,macroCtx); gw=b.w;gh=b.h;
+  resizeCanvas(curveCV,curveCtx);
+}
+function rnd(a,b){return a+Math.random()*(b-a);}
+
+function spawn(species){
+  const isSolid=species===S.solid;
+  const x=isSolid?rnd(mw*.18,mw*.82):rnd(mw*.12,mw*.88);
+  const y=isSolid?rnd(mh*.35,mh*.62):rnd(mh*.22,mh*.72);
+  P.list.push({species,x,y,vx:rnd(-14,14),vy:rnd(-14,14),alpha:0,dead:false,
+    r:isSolid?rnd(5,7.5):rnd(7,9),solid:!!isSolid, landY:isSolid?rnd(mh*.72,mh*.9):0});
+}
+function syncParticles(counts){
+  const want={};
+  S.species.forEach(s=>want[s]=Math.round(counts[s]||0));
+  S.species.forEach(s=>{
+    const cur=P.list.filter(p=>p.species===s&&!p.dead);
+    if(cur.length<want[s]) for(let i=0;i<want[s]-cur.length;i++) spawn(s);
+    else if(cur.length>want[s]) for(let i=0;i<cur.length-want[s];i++) cur[i].dead=true;
+  });
+  P.list=P.list.filter(p=>!(p.dead&&p.alpha<=0.02));
+}
+function stepParticles(dt,t,st){
+  P.list.forEach(p=>{
+    p.alpha+=((p.dead?0:1)-p.alpha)*Math.min(1,dt*5);
+    if(p.solid){
+      if(p.y<p.landY){p.vy+=90*dt;p.vx*=.985;}
+      else{p.vy=0;p.vx*=.9;}
+      p.x+=p.vx*dt; p.y+=Math.min(p.vy*dt,p.landY-p.y);
+      if(p.x<mw*.1||p.x>mw*.9)p.vx*=-1;
+    }else{
+      p.vx+=(Math.sin(t*1.7+p.y*.03)*8-p.vx*.35)*dt;
+      p.vy+=(Math.cos(t*1.3+p.x*.02)*8-p.vy*.35)*dt;
+      p.x+=p.vx*dt; p.y+=p.vy*dt;
+      if(p.x<mw*.08){p.x=mw*.08;p.vx=Math.abs(p.vx);}
+      if(p.x>mw*.92){p.x=mw*.92;p.vx=-Math.abs(p.vx);}
+      if(p.y<mh*.18){p.y=mh*.18;p.vy=Math.abs(p.vy);}
+      if(p.y>mh*.76){p.y=mh*.76;p.vy=-Math.abs(p.vy);}
+    }
+  });
+  const bub=st&&st.bubble?clamp(st.bubble,0,1):0;
+  if(bub>0&&Math.random()<(playing?0.8:0.35)*bub){
+    P.gas.push({x:mw*.5+rnd(-24,24),y:mh*.76,vx:rnd(-5,5),vy:rnd(-45,-24),a:1,r:rnd(2,4.5)});
+  }
+  P.gas.forEach(g=>{g.x+=g.vx*dt;g.y+=g.vy*dt;g.a-=dt*.85;});
+  P.gas=P.gas.filter(g=>g.a>0&&g.y>mh*.22);
+  P.flashes.forEach(f=>{f.a-=dt*1.8;f.r+=dt*40;});
+  P.flashes=P.flashes.filter(f=>f.a>0);
+}
+
+/* ============ 绘制 ============ */
+function smooth01(x){ x=clamp(x,0,1); return x*x*(3-2*x); }
+function easeIO(x){ return x<0.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2; }
+function rrPath(c,x,y,w,h,r){
+  c.beginPath();
+  c.moveTo(x+r,y);c.lineTo(x+w-r,y);c.arcTo(x+w,y,x+w,y+r,r);
+  c.lineTo(x+w,y+h-r);c.arcTo(x+w,y+h,x+w-r,y+h,r);
+  c.lineTo(x+r,y+h);c.arcTo(x,y+h,x,y+h-r,r);
+  c.lineTo(x,y+r);c.arcTo(x,y,x+r,y,r);
+  c.closePath();
+}
+function findStep(mech,d){
+  for(let i=mech.steps.length-1;i>=0;i--){ if(d>=mech.steps[i].d0) return i; }
+  return 0;
+}
+function drawMicro(t){
+  if(S.mech) drawMech(t); else drawCloud(t);
+}
+function drawMech(t){
+  const mech=S.mech, c=microCtx, W=mw, H=mh;
+  c.clearRect(0,0,W,H);
+  c.strokeStyle='rgba(100,116,139,.14)';c.lineWidth=1;
+  for(let x=20;x<W;x+=28){c.beginPath();c.moveTo(x,0);c.lineTo(x,H);c.stroke();}
+  for(let y=20;y<H;y+=28){c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke();}
+
+  const idx=findStep(mech,dose);
+  const step=mech.steps[idx];
+  const prev=idx>0?mech.steps[idx-1]:null;
+  const p=clamp((dose-step.d0)/(step.d1-step.d0),0,1);
+  const pad=clamp(W*0.05,14,34);
+  const X=x=>pad+x*(W-2*pad);
+  const Y=y=>H*0.05+y*H*0.86;
+  const sc=clamp(Math.min(W,H)/420,0.62,1.2);
+  // 步骤内时间轴：先停留看反应物(p<.10) → 靠近并成键(.10~.70) → 停留看产物(>.78)
+  const mv=easeIO(clamp((p-.10)/.58,0,1));
+  const hasSpec=!!(mech.spectators&&mech.spectators.length);
+  const topY=W<420?(hasSpec?40:64):(hasSpec?46:74);
+
+  const sMap={},eMap={};
+  step.start.atoms.forEach(a=>sMap[a.id]=a);
+  step.end.atoms.forEach(a=>eMap[a.id]=a);
+  const prevIds=new Set(prev?prev.end.atoms.map(a=>a.id):[]);
+  const sAtoms=step.start.atoms;
+  const pos={};
+  new Set(Object.keys(sMap).concat(Object.keys(eMap))).forEach(id=>{
+    const sa=sMap[id],ea=eMap[id];
+    let x,y,alpha,el;
+    if(sa&&ea){
+      x=lerp(sa.x,ea.x,mv);y=lerp(sa.y,ea.y,mv);
+      if(ea.o) alpha=1-smooth01((p-.64)/.24);
+      else if(ea.i) alpha=smooth01((p-.08)/.18);
+      else alpha=1;
+      el=ea.el||sa.el;
+    }
+    else if(sa){
+      x=lerp(sa.x,sa.x+(sa.x<.5?-.07:.07),smooth01((p-.02)/.26));
+      y=lerp(sa.y,sa.y-.03,smooth01((p-.02)/.26));
+      alpha=1-smooth01((p-.06)/.24);el=sa.el;
+    }
+    else{
+      el=ea.el;
+      alpha=smooth01((p-.10)/.22);
+      if(ea.i){
+        // 新滴入/通入的粒子：从画布上方落入
+        x=ea.x; y=lerp(-0.12,ea.y,easeIO(clamp((p-.08)/.60,0,1)));
+      }else{
+        // 新生成的粒子：从最近的起始原子处“分开”滑到目标位
+        let nx=ea.x,ny=ea.y,best=1e9;
+        sAtoms.forEach(a=>{const d=Math.hypot(a.x-ea.x,a.y-ea.y);if(d<best){best=d;nx=a.x;ny=a.y;}});
+        const k=(1-mv)*.55;
+        x=ea.x+(nx-ea.x)*k; y=ea.y+(ny-ea.y)*k;
+      }
+    }
+    if(sa&&prev&&!prevIds.has(id)&&!(ea&&ea.i)) alpha*=clamp(p/.14,0,1);
+    let jx=0,jy=0;
+    if(step.dyn&&alpha>.05){
+      const seed=((id.charCodeAt(0)||65)*7+(id.charCodeAt(id.length-1)||65)*13)%10;
+      jx=Math.sin(t*2+seed)*3*sc; jy=Math.cos(t*1.6+seed*1.3)*2.6*sc;
+    }
+    pos[id]={x,y,alpha,jx,jy,el};
+  });
+  const PX=id=>X(pos[id].x)+pos[id].jx, PY=id=>Y(pos[id].y)+pos[id].jy;
+
+  const bkey=b=>b.a<b.b?b.a+'|'+b.b:b.b+'|'+b.a;
+  const sB={},eB={};
+  (step.start.bonds||[]).forEach(b=>sB[bkey(b)]=b);
+  (step.end.bonds||[]).forEach(b=>eB[bkey(b)]=b);
+  function drawBond(b,alpha,grow){
+    const pa=pos[b.a],pb=pos[b.b];
+    if(!pa||!pb) return;
+    const a=Math.min(pa.alpha,pb.alpha)*alpha;
+    if(a<=.02) return;
+    const x1=PX(b.a),y1=PY(b.a),x2=PX(b.b),y2=PY(b.b);
+    const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len;
+    const r1=ELM[pa.el].r*sc,r2=ELM[pb.el].r*sc;
+    const ax=x1+ux*(r1+2),ay=y1+uy*(r1+2);
+    let bx=x2-ux*(r2+2),by=y2-uy*(r2+2);
+    const g=grow==null?1:clamp(grow,0,1);
+    if(g<1){ bx=ax+(bx-ax)*g; by=ay+(by-ay)*g; }
+    c.save();c.globalAlpha=a;
+    if(b.t==='i'){c.strokeStyle='rgba(2,132,199,.8)';c.lineWidth=1.6;c.setLineDash([4,4]);}
+    else{c.strokeStyle='rgba(71,85,105,.85)';c.lineWidth=2.4;c.setLineDash([]);}
+    if(b.t==='2'){
+      const nx=-uy*3.2,ny=ux*3.2;
+      c.beginPath();c.moveTo(ax+nx,ay+ny);c.lineTo(bx+nx,by+ny);c.stroke();
+      c.beginPath();c.moveTo(ax-nx,ay-ny);c.lineTo(bx-nx,by-ny);c.stroke();
+    }else{
+      c.beginPath();c.moveTo(ax,ay);c.lineTo(bx,by);c.stroke();
+    }
+    c.restore();
+  }
+
+  function precipBox(ids,alpha){
+    if(!ids||alpha<=.02) return;
+    let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+    ids.forEach(id=>{const q=pos[id];if(!q)return;const x=PX(id),y=PY(id);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);});
+    const pd=18*sc;
+    c.save();c.globalAlpha=alpha;
+    c.fillStyle='rgba(2,132,199,.07)';c.strokeStyle='rgba(71,85,105,.55)';c.lineWidth=1.2;c.setLineDash([5,4]);
+    rrPath(c,x0-pd,y0-pd,x1-x0+pd*2,y1-y0+pd*2,14);c.fill();c.stroke();
+    c.restore();
+  }
+
+  // 沉淀框（起止集合不同时交叉淡入淡出）
+  const spP=step.start.precip, epP=step.end.precip;
+  const samePrecip=!!(spP&&epP&&spP.length===epP.length&&spP.every(id=>epP.includes(id)));
+  if(spP&&!samePrecip) precipBox(spP, 1-smooth01((p-.24)/.26));
+  if(epP) precipBox(epP, (spP&&!samePrecip)?smooth01((p-.54)/.22):1);
+
+  // 旧键：开头先断开淡出
+  Object.keys(sB).forEach(k=>{ if(eB[k]) return; drawBond(sB[k],1-smooth01((p-.04)/.22),1); });
+  // 保留键 + 新键生长
+  Object.keys(eB).forEach(k=>{
+    const b=eB[k];
+    if(sB[k]){ drawBond(b,1,1); return; }
+    const g=smooth01((p-.46)/.24);
+    if(g<=0) return;
+    drawBond(b,g,g);
+    const pa=pos[b.a],pb=pos[b.b];
+    if(pa&&pb&&g>0&&g<1){
+      const mx=(PX(b.a)+PX(b.b))/2,my=(PY(b.a)+PY(b.b))/2;
+      c.save();c.globalAlpha=Math.sin(Math.PI*g)*.9;c.strokeStyle='#d97706';c.lineWidth=2;
+      c.beginPath();c.arc(mx,my,(8+16*g)*sc,0,Math.PI*2);c.stroke();c.restore();
+    }
+  });
+
+  // 原子
+  Object.keys(pos).forEach(id=>{
+    const q=pos[id];
+    if(q.alpha<=.02) return;
+    const e=ELM[q.el],r=e.r*sc,x=PX(id),y=PY(id);
+    c.save();c.globalAlpha=clamp(q.alpha,0,1);
+    c.beginPath();c.arc(x,y,r,0,Math.PI*2);
+    c.fillStyle=e.c;c.fill();
+    c.strokeStyle='rgba(15,23,42,.5)';c.lineWidth=2;c.stroke();
+    const txt=e.lab||q.el;
+    const fsize=e.fs?Math.max(7.5,Math.round(e.fs*sc*1.05)):Math.round(r*1.05);
+    c.fillStyle=e.tc;c.font='bold '+fsize+'px sans-serif';
+    c.textAlign='center';c.textBaseline='middle';
+    c.fillText(txt,x,y+.5);
+    c.restore();
+  });
+
+  // 标签
+  function drawLabels(list,alpha){
+    if(!list) return;
+    list.forEach(l=>{
+      let ax=0,ay=0,n=0,am=1;
+      l.at.forEach(id=>{const q=pos[id];if(q){ax+=PX(id);ay+=PY(id);n++;am=Math.min(am,clamp(q.alpha,0,1));}});
+      if(!n||alpha<=.02||am<=.02) return;
+      const x=ax/n+(l.dx||0), y=ay/n+(l.dy||0);
+      c.save();c.globalAlpha=alpha*am;
+      const lfs=W<380?10:11.5;
+      c.font='500 '+lfs+'px sans-serif';
+      const tw=c.measureText(l.t).width,w=tw+12,h=lfs+8.5;
+      c.fillStyle='rgba(255,255,255,.95)';c.strokeStyle='rgba(100,116,139,.55)';c.lineWidth=1;
+      rrPath(c,x-w/2,y-h/2,w,h,7);c.fill();c.stroke();
+      c.fillStyle=l.c||'#475569';c.textAlign='center';c.textBaseline='middle';
+      c.fillText(l.t,x,y+.5);
+      c.restore();
+    });
+  }
+  const lkeys=l=>l.t+'|'+l.at.join(',');
+  const sKeys=new Set((step.start.labels||[]).map(lkeys));
+  const eKeys=new Set((step.end.labels||[]).map(lkeys));
+  drawLabels((step.start.labels||[]).filter(l=>!eKeys.has(lkeys(l))),1-smooth01((p-.34)/.20));
+  drawLabels((step.end.labels||[]).filter(l=>!sKeys.has(lkeys(l))),smooth01((p-.48)/.24));
+  drawLabels((step.end.labels||[]).filter(l=>sKeys.has(lkeys(l))),1);
+
+  // 旁观离子：不参与反应，但始终在溶液中（不能漏掉）
+  const sp=mech.spectators;
+  if(sp&&sp.length){
+    const arr=[];sp.forEach(x=>{for(let i=0;i<(x.n||1);i++)arr.push(x.el);});
+    const r0=Math.min(10.5*sc,Math.max(7.5,(W-2*pad)/(arr.length*2.6)));
+    const y=H-Math.max(12,r0+4);
+    c.save();
+    c.font='9.5px sans-serif';c.fillStyle='rgba(71,85,105,.72)';c.textAlign='left';c.textBaseline='middle';
+    c.fillText(W<430?'旁观（不参与）':'旁观离子（不参与反应）',pad,y-r0-8);
+    arr.forEach((el,i)=>{
+      const e=ELM[el];if(!e)return;
+      const x=pad+((i+.5)/arr.length)*(W-2*pad);
+      const rr=Math.min(e.r*sc*.62,r0);
+      const fy=y+Math.sin(t*1.15+i*1.7)*1.5;
+      c.globalAlpha=.92;
+      c.beginPath();c.arc(x,fy,rr,0,Math.PI*2);c.fillStyle=e.c;c.fill();
+      c.strokeStyle='rgba(15,23,42,.35)';c.lineWidth=1.3;c.stroke();
+      c.fillStyle=e.tc;c.font='bold '+Math.max(7,Math.round(rr*.98))+'px sans-serif';c.textAlign='center';c.textBaseline='middle';
+      c.fillText(e.lab||el,x,fy+.5);
+    });
+    c.restore();
+  }
+
+  // 动态平衡提示
+  if(step.dyn){
+    c.save();
+    c.globalAlpha=.6+.35*Math.abs(Math.sin(t*2.2));
+    c.font='11px sans-serif';c.fillStyle='#16a34a';c.textAlign='left';c.textBaseline='top';
+    c.fillText(W<380?'⇌ 动态平衡中':'⇌ 动态平衡：正、逆反应同时进行，速率相等',12,topY);
+    c.restore();
+  }
+
+  // 顶部进度提示
+  c.save();
+  c.font='11px sans-serif';c.fillStyle='rgba(71,85,105,.85)';c.textAlign='right';c.textBaseline='top';
+  c.fillText(W<380?('步骤 '+(idx+1)+'/'+mech.steps.length):('步骤 '+(idx+1)+' / '+mech.steps.length+' · 只看参与反应的粒子'),W-12,topY);
+  c.restore();
+}
+
+function drawCloud(t){
+  const c=microCtx;
+  c.clearRect(0,0,mw,mh);
+  c.strokeStyle='rgba(100,116,139,.14)';c.lineWidth=1;
+  for(let x=20;x<mw;x+=28){c.beginPath();c.moveTo(x,0);c.lineTo(x,mh);c.stroke();}
+  for(let y=20;y<mh;y+=28){c.beginPath();c.moveTo(0,y);c.lineTo(mw,y);c.stroke();}
+  c.strokeStyle='rgba(100,116,139,.55)';c.lineWidth=1.5;
+  c.strokeRect(mw*.06,mh*.15,mw*.88,mh*.7);
+  c.fillStyle='rgba(56,189,248,.14)';c.fillRect(mw*.06,mh*.5,mw*.88,mh*.35);
+  c.font='11px sans-serif';c.fillStyle='rgba(71,85,105,.9)';
+  c.fillText('溶液',mw*.08,mh*.93);
+
+  P.list.forEach(p=>{
+    const col=S.colors[p.species]||'#fff';
+    c.save();c.globalAlpha=clamp(p.alpha,0,1);
+    if(p.solid){
+      c.fillStyle=col;
+      c.beginPath();
+      c.moveTo(p.x,p.y-p.r);c.lineTo(p.x+p.r,p.y+p.r*.6);c.lineTo(p.x-p.r,p.y+p.r*.6);c.closePath();c.fill();
+    }else{
+      c.beginPath();c.arc(p.x,p.y,p.r,0,Math.PI*2);
+      c.fillStyle=col+'33';c.fill();
+      c.strokeStyle=col;c.lineWidth=1.6;c.stroke();
+      c.fillStyle=col;c.font='bold 9px sans-serif';c.textAlign='center';c.textBaseline='middle';
+      const lab=LABELS[p.species]||p.species;
+      c.fillText(lab.slice(0,5),p.x,p.y);
+    }
+    c.restore();
+  });
+  P.gas.forEach(g=>{
+    c.save();c.globalAlpha=clamp(g.a,0,1);
+    c.fillStyle=S.colors[S.reagent]||'#d97706';
+    c.beginPath();c.arc(g.x,g.y,g.r,0,Math.PI*2);c.fill();
+    c.restore();
+  });
+  P.flashes.forEach(f=>{
+    c.save();c.globalAlpha=clamp(f.a,0,1)*.7;
+    c.strokeStyle='#d97706';c.lineWidth=2;
+    c.beginPath();c.arc(f.x,f.y,f.r,0,Math.PI*2);c.stroke();c.restore();
+  });
+}
+function drawMacro(st){
+  const c=macroCtx;
+  c.clearRect(0,0,gw,gh);
+  const tx=gw*.5, top=gh*.12, bot=gh*.9, w=Math.min(gw*.6,72);
+  const liquidTop=gh*.32;
+  c.save();
+  c.fillStyle='rgba(148,163,184,.18)';
+  c.beginPath();
+  c.moveTo(tx-w/2,top);c.lineTo(tx-w/2,bot-12);
+  c.quadraticCurveTo(tx-w/2,bot,tx-w/2+12,bot);
+  c.lineTo(tx+w/2-12,bot);c.quadraticCurveTo(tx+w/2,bot,tx+w/2,bot-12);
+  c.lineTo(tx+w/2,top);c.closePath();c.fill();
+  c.save();c.clip();
+  if(st.macroColor){c.fillStyle=st.macroColor;c.fillRect(tx-w/2,liquidTop,w,bot-liquidTop);}
+  else{
+    c.fillStyle='rgba(56,189,248,.22)';c.fillRect(tx-w/2,liquidTop,w,bot-liquidTop);
+    if(st.pink){c.fillStyle='rgba(244,114,182,'+(st.pink*.42).toFixed(3)+')';c.fillRect(tx-w/2,liquidTop,w,bot-liquidTop);}
+  }
+  if(st.turbidity>0){
+    c.fillStyle='rgba(203,213,225,'+(st.turbidity*.62).toFixed(3)+')';
+    c.fillRect(tx-w/2,liquidTop,w,bot-liquidTop);
+  }
+  if(st.precip>0){
+    const h=(st.precip/6)*(bot-liquidTop)*.55;
+    c.fillStyle='rgba(203,213,225,.95)';
+    c.fillRect(tx-w/2,bot-h,w,h);
+    for(let i=0;i<26;i++){
+      const px=tx-w/2+((i*37)%100)/100*w, py=bot-((i*53)%100)/100*h;
+      c.fillStyle='rgba(71,85,105,.4)';c.fillRect(px,py,1.5,1.5);
+    }
+    if(S.solid){
+      c.fillStyle='rgba(15,23,42,.8)';c.font='bold 9px sans-serif';c.textAlign='center';c.textBaseline='bottom';
+      c.fillText(S.solid,tx,bot-3);
+    }
+  }
+  P.gas.forEach(g=>{
+    const gy=clamp(g.y/mh,0,1)*(bot-liquidTop)+liquidTop;
+    c.save();c.globalAlpha=clamp(g.a*.85,0,1);
+    c.fillStyle=S.gasColor||'#d97706';
+    c.beginPath();c.arc(tx+(g.x/mw-.5)*w*.7,gy,2.1,0,Math.PI*2);c.fill();
+    c.restore();
+  });
+  c.restore();
+  c.strokeStyle='rgba(71,85,105,.7)';c.lineWidth=2;
+  c.beginPath();c.moveTo(tx-w/2,top);c.lineTo(tx-w/2,bot-12);
+  c.quadraticCurveTo(tx-w/2,bot,tx-w/2+12,bot);
+  c.lineTo(tx+w/2-12,bot);c.quadraticCurveTo(tx+w/2,bot,tx+w/2,bot-12);
+  c.lineTo(tx+w/2,top);c.stroke();
+  c.beginPath();c.moveTo(tx-w/2-5,top);c.lineTo(tx+w/2+5,top);c.stroke();
+  if(st.ph!=null){
+    c.fillStyle='rgba(71,85,105,.9)';c.font='10px sans-serif';c.textAlign='center';
+    c.fillText('pH '+fmt(st.ph),tx,gh*.06);
+  }else if(st.macroTag){
+    c.fillStyle='rgba(71,85,105,.9)';c.font='10px sans-serif';c.textAlign='center';
+    c.fillText(st.macroTag,tx,gh*.06);
+  }
+  c.restore();
+}
+function drawCurve(st){
+  const c=curveCtx,r=c.canvas.getBoundingClientRect(),w=r.width,h=r.height;
+  c.clearRect(0,0,w,h);
+  const x0=30,x1=w-8,y0=8,y1=h-16;
+  c.strokeStyle='rgba(100,116,139,.55)';c.lineWidth=1;
+  c.beginPath();c.moveTo(x0,y0);c.lineTo(x0,y1);c.lineTo(x1,y1);c.stroke();
+  const cv=st.curve;
+  if(!cv) return;
+  if(cv.fn){
+    const ymin=cv.ymin||0, ymax=cv.ymax||1, xmax=S.max;
+    const yToPx=v=>y1-clamp((v-ymin)/(ymax-ymin),0,1)*(y1-y0);
+    c.strokeStyle=cv.color||'#d97706';c.lineWidth=2;c.beginPath();
+    for(let i=0;i<=140;i++){
+      const x=xmax*i/140, px=x0+x/xmax*(x1-x0), py=yToPx(cv.fn(x));
+      if(i) c.lineTo(px,py); else c.moveTo(px,py);
+    }
+    c.stroke();
+    const cx=x0+dose/xmax*(x1-x0), cy=yToPx(cv.fn(dose));
+    c.strokeStyle='rgba(248,113,113,.75)';c.setLineDash([3,3]);c.beginPath();c.moveTo(cx,y0);c.lineTo(cx,y1);c.stroke();c.setLineDash([]);
+    c.fillStyle='#dc2626';c.beginPath();c.arc(cx,clamp(cy,y0,y1),3,0,Math.PI*2);c.fill();
+    c.fillStyle='rgba(71,85,105,.9)';c.font='9px sans-serif';c.textAlign='left';
+    c.fillText(cv.label,x0+3,y0+8);
+    c.textAlign='right';c.fillText(cv.xlabel||'加入量',x1,y1+12);
+    return;
+  }
+  const pts=[];
+  for(let d=0;d<=cv.max;d+=cv.max/120){
+    let v;
+    if(d<=cv.peak)v=d/cv.peak;
+    else if(d<=cv.end)v=(cv.end-d)/(cv.end-cv.peak);
+    else v=0;
+    pts.push([x0+(d/cv.max)*(x1-x0), y1-v*(y1-y0)]);
+  }
+  c.strokeStyle='#d97706';c.lineWidth=2;c.beginPath();
+  pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.stroke();
+  const cx=x0+(dose/cv.max)*(x1-x0);
+  c.strokeStyle='rgba(248,113,113,.8)';c.setLineDash([3,3]);c.beginPath();c.moveTo(cx,y0);c.lineTo(cx,y1);c.stroke();c.setLineDash([]);
+  c.fillStyle='rgba(71,85,105,.9)';c.font='9px sans-serif';c.textAlign='left';
+  c.fillText(cv.label,x0+2,y0+8);
+  c.textAlign='right';c.fillText('通入量',x1,y1+12);
+}
+
+/* ============ UI 更新 ============ */
+function mechLegend(mech){
+  const seen=[];
+  mech.steps.forEach(s=>[...s.start.atoms,...s.end.atoms].forEach(a=>{if(!seen.includes(a.el))seen.push(a.el);}));
+  (mech.spectators||[]).forEach(x=>{if(!seen.includes(x.el))seen.push(x.el);});
+  return seen.map(el=>'<span><i style="background:'+(ELM[el]||{}).c+'"></i>'+(ELM_NAME[el]||el)+((mech.spectators||[]).some(x=>x.el===el)?'（旁观）':'')+'</span>').join('');
+}
+function renderUI(st){
+  const mech=S.mech;
+  const mi=mech?findStep(mech,dose):-1;
+  const stepPlaying=playing&&playMode&&playMode.type==='step'?playMode.index:-1;
+  const phasePlaying=playing&&playMode&&playMode.type==='phase'?playMode.index:-1;
+  $('#macroTag').textContent=st.macroTag;
+  $('#txtMacro').textContent=st.macro;
+  if(mech){
+    const ms=mech.steps[mi];
+    $('#txtMicro').innerHTML='<b class="sname">'+ms.name+'</b><div class="eqline">'+ms.eq+'</div>'+ms.caption;
+    $('#eqBox').innerHTML=mech.steps.map((s,i)=>'<div class="eq '+(i===mi?'on ':'')+(i===stepPlaying?'playing':'')+'" data-step="'+i+'" title="点击单独播放该步"><span class="tag">'+(i+1)+'</span>'+s.eq+'</div>').join('');
+  }else{
+    $('#txtMicro').textContent=st.micro;
+    const names=['① 少量','② 中段','③ 过量'];
+    $('#eqBox').innerHTML=st.eqs.map((e,i)=>'<div class="eq '+(e.on?'on':'')+'"><span class="tag">'+names[i]+' · '+e.note+'</span>'+e.t+'</div>').join('');
+  }
+  $('#phasebar').innerHTML=S.phases.map((p,i)=>'<div class="phasechip '+(i===st.phase?'active ':'')+(i<st.phase?'done ':'')+(i===phasePlaying?'playing':'')+'" data-phase="'+i+'" title="点击单独播放该阶段"><b>'+p+'</b><small>'+(S.ranges?S.ranges[i]:(S.marks[i].v+' → '+S.marks[i+1].v+' 份'))+'</small></div>').join('');
+  $('#lgBody').innerHTML=mech
+    ? mechLegend(mech)
+    : '<span><i style="background:'+(S.colors[S.reagent]||'#d97706')+'"></i>通入的 '+S.reagent+'</span>'+S.species.map(s=>'<span><i style="background:'+S.colors[s]+'"></i>'+s+'</span>').join('');
+  $('#doseLabel').textContent=S.dlabel||('通入 '+S.reagent);
+  $('#dose').min=0; $('#dose').max=S.max; $('#dose').step=S.step;
+  $('#dose').value=dose;
+  $('#doseVal').textContent=fmt(dose)+' 份';
+}
+function updateUI(){
+  const st=S.calc(dose);
+  if(S.mech) P.list=[]; else syncParticles(st.counts);
+  renderUI(st);
+  drawCurve(st);
+}
+
+/* ============ 交互 ============ */
+function playWord(){ return S.playWord||'通入'; }
+function setPlayBtn(){ $('#playBtn').textContent=playing?'⏸ 暂停':'▶ '+playWord(); }
+function setScene(id){
+  sceneId=id; S=SCENES[id];
+  P.list=[];P.gas=[];P.flashes=[];
+  dose=0;playing=false;solved=false;picked=-1;stopDose=null;playMode=null;
+  $('#sceneName').textContent=S.name;
+  setPlayBtn();
+  const mob=isMobile();
+  $('#hint').textContent=mob
+    ? '点上方阶段或下方方程式可单独播放；拖动滑块可逐帧查看。'
+    : (S.mech
+      ? '拖动滑块或按 ▶ 逐帧看：谁先和谁结合、生成什么。点上方阶段或右侧任一步骤，可单独慢速播放。'
+      : S.title+'：拖动通入量看物质从少量到过量时产物如何转变；点"先猜一猜"再验证。');
+  const lg=$('#legend');
+  lg.style.bottom=(S.mech&&S.mech.spectators&&S.mech.spectators.length)?(mob?'34px':'50px'):'';
+  if(S.mech&&!mob) lg.classList.add('open'); else lg.classList.remove('open');
+  updateUI();
+  $('#drawer').classList.remove('open');
+}
+function setDose(v){
+  const prev=S.calc(dose);
+  dose=clamp(v,0,S.max);
+  const st=S.calc(dose);
+  if(Math.abs(st.turbidity-prev.turbidity)>0.08||st.phase!==prev.phase){
+    P.flashes.push({x:mw*.5,y:mh*.5,r:6,a:.8});
+  }
+  updateUI();
+}
+function openPredict(){
+  const d=S.calc(0);
+  $('#drawerTitle').textContent='先猜一猜';
+  let html='<p style="margin-bottom:10px;color:var(--sub)">'+d.question+'</p>';
+  d.options.forEach((o,i)=>html+='<button class="opt'+(picked===i?' sel':'')+(solved&&i===d.answer?' right':'')+(solved&&picked===i&&i!==d.answer?' wrong':'')+'" data-opt="'+i+'">'+String.fromCharCode(65+i)+'. '+o+(solved&&i===d.answer?'（正确）':'')+'</button>');
+  if(solved) html+='<div class="why"><b>答案：'+String.fromCharCode(65+d.answer)+'.</b> '+d.why+'</div>';
+  if(S.exam) html+='<div class="why gk"><b>高考链接：</b>'+S.exam+'</div>';
+  $('#drawerBody').innerHTML=html;
+  $('#drawer').classList.add('open');
+  $('#drawerBody').querySelectorAll('[data-opt]').forEach(b=>b.onclick=()=>{
+    picked=+b.dataset.opt;solved=true;openPredict();
+  });
+}
+function openRules(){
+  if(S.mech){
+    const idx=findStep(S.mech,dose);
+    $('#drawerTitle').textContent='反应机理脚本 · '+S.title;
+    $('#drawerBody').innerHTML='<p class="hint" style="margin-bottom:8px">滑块是唯一驱动量；每一步只画少数粒子，展示"谁与谁结合、平衡怎么移动"。点击方程式可单独播放该步。</p><div class="code">'+
+      S.mech.steps.map((s,i)=>'<span class="'+(i===idx?'hi':'')+'" data-rstep="'+i+'" style="cursor:pointer;display:block">'+(i+1)+'. '+s.eq+'</span>').join('')+'</div>'+
+      '<div class="why">第 '+(idx+1)+' 步：'+S.mech.steps[idx].caption+'</div>'+
+      (S.exam?'<div class="why gk" style="margin-top:8px"><b>高考链接：</b>'+S.exam+'</div>':'');
+    $('#drawer').classList.add('open');
+    $('#drawerBody').querySelectorAll('[data-rstep]').forEach(el=>el.onclick=()=>{
+      const s=S.mech.steps[+el.dataset.rstep];
+      $('#drawer').classList.remove('open');
+      jumpToStep(+el.dataset.rstep);
+    });
+    return;
+  }
+  const d=S.calc(dose);
+  $('#drawerTitle').textContent='规则脚本 · '+S.title;
+  $('#drawerBody').innerHTML='<p class="hint" style="margin-bottom:8px">'+
+    '通入量是唯一驱动量。脚本按区间切换反应，粒子数、沉淀、pH 与方程式同步变化。</p><div class="code">'+
+    d.rule.map((r,i)=>(d.phase===i?'<span class="hi">':'')+r+(d.phase===i?'</span>':'')).join('\n')+'</div>'+
+    '<div class="why">当前：'+fmt(dose)+' 份 → 阶段 '+(d.phase+1)+'，pH '+fmt(d.ph)+'，'+(S.solid?'沉淀 '+fmt(d.precip)+' 份':'无沉淀')+'。</div>';
+  $('#drawer').classList.add('open');
+}
+function jumpToStep(i){
+  if(!S.mech) return;
+  const s=S.mech.steps[i];
+  playMode={type:'step',index:i};
+  stopDose=Math.max(s.d0+0.002,s.d1-0.0015);
+  dose=s.d0+(i>0?0.002:0);
+  playing=true;
+  setPlayBtn();
+  updateUI();
+}
+function playPhase(i){
+  if(!S.marks||!S.marks[i+1]) return;
+  const a=S.marks[i].v, b=S.marks[i+1].v;
+  playMode={type:'phase',index:i};
+  dose=a+(i>0?0.0015:0);
+  stopDose=Math.max(dose+0.002,b-0.0015);
+  playing=true;
+  setPlayBtn();
+  updateUI();
+}
+function openScenes(){
+  $('#drawerTitle').textContent='选择场景';
+  const G=[{t:'量变反应 · 少量与过量，产物不同',ids:['lime','naoh','al','na2co3']},
+           {t:'平衡与 pH · 可逆、动态、随条件移动',ids:['agcl','hac','cr']},
+           {t:'高考经典 · 用量、顺序、条件不同',ids:['febr2','fei2cl2','fehno3','naalo2hcl']},
+           {t:'新增 · 连续型 / 配位 / 两性（SO₂、H₂S、乙酸、氨水）',ids:['so2lime','so2naoh','h2snaoh','na2co3hac','cunh3','alnh3']}];
+  let html='<button class="opt" data-gaokao="1" style="border-color:rgba(180,83,9,.5);color:var(--warn)">化学方程式速查 · 高考/教材/教辅<small>少量过量 · 先后 · 条件 · 电化学 · 有机（共 '+GAOKAO_BANK.reduce((n,g)=>n+g.items.length,0)+' 条）</small></button>';
+  G.forEach(g=>{
+    html+='<div class="hint" style="margin:8px 0 6px">'+g.t+'</div>';
+    g.ids.forEach(id=>{
+      const sc=SCENES[id];
+      html+='<button class="opt'+(id===sceneId?' sel':'')+'" data-scene="'+id+'">'+sc.title+'<small>'+(sc.tag||'')+'</small></button>';
+    });
+  });
+  $('#drawerBody').innerHTML=html;
+  $('#drawer').classList.add('open');
+  $('#drawerBody').querySelectorAll('[data-scene]').forEach(b=>b.onclick=()=>setScene(b.dataset.scene));
+  $('#drawerBody').querySelectorAll('[data-gaokao]').forEach(b=>b.onclick=openGaokao);
+}
+function openGaokao(){
+  $('#drawerTitle').textContent='化学方程式速查';
+  const total=GAOKAO_BANK.reduce((n,g)=>n+g.items.length,0);
+  let html='<p class="hint" style="margin-bottom:4px">高考高频 · 教材必会 · 教辅易错 · 电化学 · 有机。支持<b>中文名</b>与<b>化学式</b>搜索（如 氢氧化铝 → Al(OH)₃、四羟基合铝酸钠 → Na[Al(OH)₄]），多个词用空格隔开。<b id="gkCount">共 '+total+' 条</b></p>';
+  html+='<input id="gkSearch" class="gkin" type="search" placeholder="搜索：氢氧化铝 / Al(OH)3 / 过量 / 电极 / 乙烯…（实时筛选）" autocomplete="off">';
+  GAOKAO_BANK.forEach(g=>{
+    html+='<div class="gkhead">'+g.t+'</div>';
+    const gkw=(g.kw||'').replace(/"/g,'');
+    g.items.forEach(it=>{
+      html+='<div class="gkitem" data-kw="'+gkw+'"><div class="gkq">'+it.q+'</div>';
+      it.eq.forEach(e=>html+='<div class="gkeq">'+e+'</div>');
+      if(it.tip) html+='<div class="gktip">'+it.tip+'</div>';
+      if(it.scene&&SCENES[it.scene]) html+='<button class="btn" data-goscene="'+it.scene+'" style="margin-top:5px">看动画</button>';
+      html+='</div>';
+    });
+  });
+  html+='<div class="gkempty" id="gkEmpty">没有找到匹配的方程式，换个关键词试试（如 氢氧化铝、Na2CO3、过量、电极）。</div>';
+  $('#drawerBody').innerHTML=html;
+  $('#drawer').classList.add('open');
+  $('#drawerBody').scrollTop=0;
+  $('#drawerBody').querySelectorAll('[data-goscene]').forEach(b=>b.onclick=()=>setScene(b.dataset.goscene));
+  const map={'₀':'0','₁':'1','₂':'2','₃':'3','₄':'4','₅':'5','₆':'6','₇':'7','₈':'8','₉':'9','⁰':'0','¹':'1','²':'2','³':'3','⁴':'4','⁵':'5','⁶':'6','⁷':'7','⁸':'8','⁹':'9','⁺':'+','⁻':'-'};
+  const norm=t=>t.toLowerCase().replace(/[₀₁₂₃₄₅₆₇₈₉⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]/g,c=>map[c]||c).replace(/[\s，。、；：（）()·\/]/g,'');
+  // 为每条目建检索串：原文 + 中文名扩展出的化学式
+  $('#drawerBody').querySelectorAll('.gkitem').forEach(it=>{
+    const txt=it.textContent;
+    let extra='',tmp=txt;
+    for(const cn of CN_KEYS){
+      if(tmp.includes(cn)){
+        tmp=tmp.split(cn).join(' § ');
+        CN2F[cn].forEach(f=>{const nf=norm(f); if(nf.length>=2) extra+=' '+nf;});
+      }
+    }
+    it.dataset.srch=(norm(txt+' '+(it.dataset.kw||''))+' '+extra).toLowerCase();
+  });
+  const inp=$('#gkSearch');
+  if(inp) inp.oninput=()=>{
+    const raw=(inp.value||'').toLowerCase().trim();
+    const words=raw.split(/[\s,，、；;+]+/).filter(Boolean);
+    const STOP=['化学方程式','离子方程式','方程式','水溶液','溶液','反应','沉淀','气体','离子','通入','滴加','加入','过量','少量','混合','生成','与','和','跟','的','中','或'];
+    const expandWord=w=>{
+      const set=new Set([w,norm(w)]);
+      let ww=w; const fs=[];
+      for(const cn of CN_KEYS){
+        if(ww.includes(cn)){ ww=ww.split(cn).join(' § '); CN2F[cn].forEach(x=>{const nf=norm(x); if(nf.length>=2) fs.push(nf);}); }
+      }
+      let rest=norm(ww).replace(/§/g,'');
+      STOP.forEach(x=>{ rest=rest.split(x).join(''); });
+      // 只有“整词都由已知中文名 + 常见后缀组成”时，才把词扩展成化学式去匹配
+      if(fs.length&&!rest) fs.forEach(x=>set.add(x));
+      return [...set].filter(Boolean);
+    };
+    const hits=words.map(expandWord);
+    let shown=0;
+    $('#drawerBody').querySelectorAll('.gkitem').forEach(it=>{
+      const srch=it.dataset.srch||'';
+      const hit=!words.length||hits.every(cands=>cands.some(c=>srch.includes(c)));
+      it.style.display=hit?'':'none';
+      if(hit) shown++;
+    });
+    $('#drawerBody').querySelectorAll('.gkhead').forEach(h=>{
+      let el=h.nextElementSibling,any=false;
+      while(el&&!el.classList.contains('gkhead')){
+        if(el.classList.contains('gkitem')&&el.style.display!=='none') any=true;
+        el=el.nextElementSibling;
+      }
+      h.style.display=any?'':'none';
+    });
+    const emp=$('#gkEmpty'); if(emp) emp.style.display=shown?'none':'block';
+    const cnt=$('#gkCount'); if(cnt) cnt.textContent=words.length?('匹配 '+shown+' 条'):('共 '+total+' 条');
+  };
+}
+function setTab(t){
+  activeTab=t;
+  const tr=$('#triple');
+  tr.classList.remove('tab-macro','tab-micro','tab-symbol');
+  tr.classList.add('tab-'+t);
+  $('#ttabs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+}
+
+/* ============ 主循环 ============ */
+let last=performance.now(),acc=0;
+function loop(now){
+  const dt=Math.min((now-last)/1000,0.05);last=now;
+  if(playing){
+    if(S.mech){
+      const si=findStep(S.mech,dose);
+      const sdp=S.mech.steps[si];
+      const dur=Math.max(1e-4,sdp.d1-sdp.d0);
+      let nd=dose+dt*speed*dur/STEP_SEC;
+      if(stopDose!==null&&nd>=stopDose){nd=stopDose;stopDose=null;playing=false;playMode=null;}
+      if(nd>=S.max){nd=S.max;playing=false;stopDose=null;playMode=null;}
+      if(nd>sdp.d1) nd=sdp.d1;
+      dose=nd;
+    }else{
+      let nd=dose+dt*speed*1.6;
+      if(stopDose!==null&&nd>=stopDose){nd=stopDose;stopDose=null;playing=false;playMode=null;}
+      if(nd>=S.max){nd=S.max;playing=false;stopDose=null;playMode=null;}
+      dose=nd;
+    }
+    $('#dose').value=dose;
+    $('#doseVal').textContent=fmt(dose)+' 份';
+    if(!playing){ setPlayBtn(); updateUI(); acc=0.06; }
+    else if(acc<=0){updateUI();acc=0.06;}
+    acc-=dt;
+  }else{
+    if(acc<=0){updateUI();acc=0.12;}
+    acc-=dt;
+  }
+  const st=S.calc(dose);
+  stepParticles(dt,now/1000,st);
+  drawMicro(now/1000);
+  drawMacro(st);
+  requestAnimationFrame(loop);
+}
+
+/* ============ 绑定 ============ */
+function init(){
+  microCV=$('#microCanvas');microCtx=microCV.getContext('2d');
+  macroCV=$('#macroCanvas');macroCtx=macroCV.getContext('2d');
+  curveCV=$('#curveCanvas');curveCtx=curveCV.getContext('2d');
+  resizeAll();
+  window.addEventListener('resize',resizeAll);
+
+  $('#sceneBtn').onclick=openScenes;
+  $('#predictBtn').onclick=openPredict;
+  $('#ruleBtn').onclick=openRules;
+  $('#resetBtn').onclick=()=>setScene(sceneId);
+  $('#drawerClose').onclick=()=>$('#drawer').classList.remove('open');
+  $('#playBtn').onclick=()=>{
+    if(playing){playing=false;stopDose=null;playMode=null;}
+    else{
+      if(dose>=S.max){dose=0;}
+      stopDose=null;playMode={type:'all'};playing=true;
+    }
+    setPlayBtn();
+    updateUI();
+  };
+  $('#eqBox').addEventListener('click',e=>{
+    const el=e.target.closest('[data-step]');
+    if(!el||!S.mech) return;
+    jumpToStep(+el.dataset.step);
+  });
+  $('#phasebar').addEventListener('click',e=>{
+    const el=e.target.closest('[data-phase]');
+    if(!el) return;
+    playPhase(+el.dataset.phase);
+  });
+  $('#ttabs').addEventListener('click',e=>{
+    const b=e.target.closest('[data-tab]');
+    if(b) setTab(b.dataset.tab);
+  });
+  $('#stepBtn').onclick=()=>{playing=false;stopDose=null;playMode=null;setPlayBtn();setDose(dose+S.step*10);};
+  $('#backBtn').onclick=()=>{playing=false;stopDose=null;playMode=null;setPlayBtn();setDose(dose-S.step*10);};
+  $('#dose').oninput=e=>{playing=false;stopDose=null;playMode=null;setPlayBtn();setDose(+e.target.value);};
+  $('#speed').oninput=e=>{speed=+e.target.value;$('#speedVal').textContent=speed.toFixed(1)+'×';};
+  $('#lgHead').onclick=()=>$('#legend').classList.toggle('open');
+
+  setTab('micro');
+  setScene('lime');
+  requestAnimationFrame(loop);
+}
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "高中理科 · 图形实验室",
+  "short_name": "理科实验室",
+  "description": "物理、化学、数学、生物四科交互式图形化学习工具，支持离线使用",
+  "lang": "zh-CN",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f7fb",
+  "theme_color": "#f4f7fb",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

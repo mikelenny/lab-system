@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f4f7fb">
+<meta name="description" content="高中理科图形实验室：物理、化学、数学、生物四科交互式图形化学习工具，支持离线使用。">
+<title>高中理科 · 图形实验室</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="data:image/png;base64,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">
+<style>
+:root{
+  --bg:#f4f7fb; --panel:#ffffff; --ink:#16202f; --sub:#5b6b80; --muted:#8494a8;
+  --line:#e2e8f0; --shadow:0 6px 26px rgba(15,23,42,.055);
+  --phy:#0369a1; --phy-bg:#e8f4fc; --phy-soft:#d0e9f8;
+  --chem:#4f46e5; --chem-bg:#eef0ff; --chem-soft:#dfe3ff;
+  --math:#2563eb; --math-bg:#eaf1ff; --math-soft:#d8e6ff;
+  --bio:#15803d; --bio-bg:#e9f7ee; --bio-soft:#d2efdc;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--ink);line-height:1.6;-webkit-font-smoothing:antialiased;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+.wrap{max-width:1040px;margin:0 auto;padding:34px 22px 46px}
+
+/* 顶栏 */
+.header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:30px}
+.brand{display:flex;align-items:center;gap:14px}
+.brand-icon{width:52px;height:52px;border-radius:15px;background:linear-gradient(145deg,#0ea5e9,#4f46e5 55%,#16a34a);
+  display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(79,70,229,.22);flex:none}
+.brand-icon svg{width:30px;height:30px}
+h1{font-size:25px;font-weight:800;letter-spacing:-.4px;line-height:1.25}
+.sub{font-size:13.5px;color:var(--sub);margin-top:3px}
+.status{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;
+  background:#fff;border:1px solid var(--line);font-size:12px;font-weight:600;color:var(--sub);white-space:nowrap;flex:none}
+.dot{width:8px;height:8px;border-radius:50%;background:#94a3b8;flex:none}
+.status.ready .dot{background:#16a34a;box-shadow:0 0 0 3px rgba(22,163,74,.15)}
+.status.offline .dot{background:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.15)}
+.status.saving .dot{background:#0284c7;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.3}}
+
+/* 学科卡片 */
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.card{
+  position:relative;display:flex;flex-direction:column;overflow:hidden;
+  background:var(--panel);border:1px solid var(--line);border-radius:18px;
+  padding:22px 22px 20px;text-decoration:none;color:inherit;box-shadow:var(--shadow);
+  transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;
+}
+.card:hover{transform:translateY(-3px);box-shadow:0 14px 34px rgba(15,23,42,.10);border-color:#cbd5e1}
+.card:active{transform:translateY(-1px)}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--accent)}
+.card[data-s="phy"]{--accent:var(--phy);--soft:var(--phy-bg);--soft2:var(--phy-soft)}
+.card[data-s="chem"]{--accent:var(--chem);--soft:var(--chem-bg);--soft2:var(--chem-soft)}
+.card[data-s="math"]{--accent:var(--math);--soft:var(--math-bg);--soft2:var(--math-soft)}
+.card[data-s="bio"]{--accent:var(--bio);--soft:var(--bio-bg);--soft2:var(--bio-soft)}
+.card-top{display:flex;align-items:center;gap:15px;margin-bottom:14px}
+.pic{width:62px;height:62px;border-radius:14px;background:var(--soft);display:flex;align-items:center;
+  justify-content:center;flex:none;border:1px solid var(--soft2)}
+.pic svg{width:44px;height:44px}
+.kicker{font-size:11px;font-weight:700;letter-spacing:1.5px;color:var(--accent);text-transform:uppercase}
+.card h2{font-size:21px;font-weight:800;line-height:1.3;margin-top:1px}
+.card .labname{font-size:12.5px;color:var(--sub);margin-top:2px}
+.desc{font-size:13px;color:var(--sub);min-height:42px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 16px}
+.tag{font-size:11px;padding:3px 9px;border-radius:6px;background:var(--soft);color:var(--accent);font-weight:600}
+.go{display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:12px;
+  border-top:1px dashed var(--line);font-size:13px;font-weight:700;color:var(--accent)}
+.go .arrow{width:28px;height:28px;border-radius:50%;background:var(--soft);display:flex;
+  align-items:center;justify-content:center;transition:transform .18s ease,background .18s ease}
+.card:hover .arrow{transform:translateX(3px);background:var(--soft2)}
+.arrow svg{width:15px;height:15px}
+
+/* 底部离线面板 */
+.foot{margin-top:24px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 20px;
+  display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;box-shadow:var(--shadow)}
+.foot h3{font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px}
+.foot h3 svg{width:17px;height:17px;color:#0284c7}
+.foot p{font-size:12.5px;color:var(--sub);margin-top:5px;max-width:680px}
+.foot-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:#f8fafc;color:var(--ink);font-size:12.5px;font-weight:700;
+  padding:9px 15px;border-radius:9px;cursor:pointer;font-family:inherit;transition:.15s}
+.btn:hover{background:#eef2f7}
+.btn.primary{background:#0f172a;color:#fff;border-color:#0f172a}
+.btn.primary:hover{background:#1e293b}
+.tip{font-size:11.5px;color:var(--muted);margin-top:10px;text-align:center}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);opacity:0;
+  background:#0f172a;color:#fff;padding:10px 18px;border-radius:10px;font-size:13px;font-weight:600;
+  box-shadow:0 10px 30px rgba(0,0,0,.2);pointer-events:none;transition:.25s;z-index:99;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media(max-width:720px){
+  .wrap{padding:22px 15px 34px}
+  .header{margin-bottom:20px;align-items:center}
+  .brand-icon{width:44px;height:44px;border-radius:12px}
+  .brand-icon svg{width:25px;height:25px}
+  h1{font-size:20px}
+  .sub{font-size:12px}
+  .status{font-size:11px;padding:6px 10px}
+  .grid{grid-template-columns:1fr;gap:12px}
+  .card{padding:16px 16px 14px;border-radius:15px}
+  .card-top{gap:12px;margin-bottom:10px}
+  .pic{width:50px;height:50px;border-radius:11px}
+  .pic svg{width:36px;height:36px}
+  .card h2{font-size:18px}
+  .desc{min-height:0;font-size:12.5px}
+  .tags{margin:10px 0 12px}
+  .foot{padding:15px 16px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="16" cy="16" r="11.5" opacity=".45"/>
+          <path d="M16 4.5v23M4.5 16h23"/>
+          <circle cx="16" cy="16" r="3.5" fill="#fff" stroke="none"/>
+        </svg>
+      </div>
+      <div>
+        <h1>高中理科 · 图形实验室</h1>
+        <div class="sub">物理 · 化学 · 数学 · 生物 ｜ 交互式图形拆解，支持离线使用</div>
+      </div>
+    </div>
+    <div id="status" class="status"><span class="dot"></span><span id="statusText">检测离线状态…</span></div>
+  </div>
+
+  <div class="grid">
+    <a class="card" data-s="phy" href="lab-system/物理.html">
+      <div class="card-top">
+        <div class="pic" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" stroke="#0369a1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 38h36" stroke-width="2.6"/>
+            <path d="M8 38L34 14" stroke-width="2.6"/>
+            <circle cx="22" cy="26" r="5.5" fill="#e0f2fe"/>
+            <path d="M22 26v13" stroke="#dc2626" stroke-width="2"/>
+            <path d="M22 26l-9 9" stroke="#7c3aed" stroke-width="2"/>
+            <path d="M22 26l9-9" stroke="#16a34a" stroke-width="2"/>
+            <path d="M22 26l-8-6" stroke="#d97706" stroke-width="2"/>
+            <path d="M22 13v-5M19.5 10.5L22 8l2.5 2.5" stroke="#0369a1" stroke-width="1.6"/>
+          </svg>
+        </div>
+        <div>
+          <div class="kicker">PHYSICS</div>
+          <h2>物理</h2>
+          <div class="labname">物理•实验室</div>
+        </div>
+      </div>
+      <div class="desc">自由搭建受力场景，添加力、速度、绳、弹簧与轨道，逐帧拆解力学与运动过程。</div>
+      <div class="tags"><span class="tag">受力分析</span><span class="tag">运动模拟</span><span class="tag">斜面/圆周</span><span class="tag">自由搭建</span></div>
+      <div class="go"><span>进入实验室</span><span class="arrow"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span></div>
+    </a>
+
+    <a class="card" data-s="chem" href="lab-system/化学.html">
+      <div class="card-top">
+        <div class="pic" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" stroke="#4f46e5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 7h10M21 7v12L11 37a3 3 0 002.6 4.5h20.8A3 3 0 0037 37L27 19V7" fill="#eef2ff"/>
+            <path d="M15 31h18l3.5 6.5A2 2 0 0135 40H13a2 2 0 01-1.5-2.5L15 31z" fill="#c7d2fe" stroke="none"/>
+            <circle cx="21" cy="35" r="2" fill="#fff" stroke="#4f46e5" stroke-width="1.4"/>
+            <circle cx="28" cy="34" r="1.6" fill="#fff" stroke="#4f46e5" stroke-width="1.4"/>
+            <circle cx="25" cy="38" r="1.3" fill="#fff" stroke="#4f46e5" stroke-width="1.2"/>
+            <path d="M20 13h8" stroke="#4f46e5" stroke-width="1.6"/>
+          </svg>
+        </div>
+        <div>
+          <div class="kicker">CHEMISTRY</div>
+          <h2>化学</h2>
+          <div class="labname">化学沙盒 · 微观反应实验室</div>
+        </div>
+      </div>
+      <div class="desc">以通入量为时间轴，宏观现象、微观粒子、化学方程式与曲线同步拆解。</div>
+      <div class="tags"><span class="tag">离子反应</span><span class="tag">先后过量</span><span class="tag">电离平衡</span><span class="tag">沉淀溶解</span></div>
+      <div class="go"><span>进入实验室</span><span class="arrow"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span></div>
+    </a>
+
+    <a class="card" data-s="math" href="lab-system/数学.html">
+      <div class="card-top">
+        <div class="pic" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="24" cy="24" r="16" fill="#eff6ff"/>
+            <path d="M8 38h32M12 38L24 10l12 28" fill="#dbeafe"/>
+            <path d="M24 10v28" stroke="#7c3aed" stroke-width="1.6" stroke-dasharray="3 3"/>
+            <circle cx="24" cy="24" r="3" fill="#fff"/>
+            <path d="M12 38a16 16 0 0024 0" stroke="#2563eb" stroke-width="1.5" opacity=".6"/>
+          </svg>
+        </div>
+        <div>
+          <div class="kicker">MATHEMATICS</div>
+          <h2>数学</h2>
+          <div class="labname">几何实验室 · 互动几何画板</div>
+        </div>
+      </div>
+      <div class="desc">手绘、测量、作图与分步解析一体化，内置教材与高考几何案例库。</div>
+      <div class="tags"><span class="tag">手绘作图</span><span class="tag">动态测量</span><span class="tag">分步解析</span><span class="tag">高考案例</span></div>
+      <div class="go"><span>进入实验室</span><span class="arrow"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span></div>
+    </a>
+
+    <a class="card" data-s="bio" href="lab-system/生物.html">
+      <div class="card-top">
+        <div class="pic" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" stroke="#15803d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M24 6c11 0 18 7.5 18 18S35 42 24 42 6 34.5 6 24 13 6 24 6z" fill="#ecfdf3"/>
+            <circle cx="22" cy="22" r="6.5" fill="#d1fae5"/>
+            <circle cx="22" cy="22" r="2.4" fill="#15803d" stroke="none"/>
+            <ellipse cx="33" cy="30" rx="4" ry="2.6" transform="rotate(-30 33 30)" fill="#bbf7d0"/>
+            <path d="M11 15c2-2 5-3 8-3" stroke="#16a34a" stroke-width="1.6"/>
+            <circle cx="34" cy="16" r="1.6" fill="#86efac" stroke="#15803d" stroke-width="1.2"/>
+          </svg>
+        </div>
+        <div>
+          <div class="kicker">BIOLOGY</div>
+          <h2>生物</h2>
+          <div class="labname">生物沙盒 · 高考图形题实验室</div>
+        </div>
+      </div>
+      <div class="desc">教材风格 SVG 示意图，12 个高考重难点分步动画，附先猜一猜与真题链接。</div>
+      <div class="tags"><span class="tag">细胞结构</span><span class="tag">光合呼吸</span><span class="tag">分裂遗传</span><span class="tag">反射弧</span></div>
+      <div class="go"><span>进入实验室</span><span class="arrow"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span></div>
+    </a>
+  </div>
+
+  <div class="foot">
+    <div>
+      <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>离线使用说明</h3>
+      <p>全部四个实验室均为单文件、零外部依赖。在线打开本页一次后，系统会自动缓存全部内容，之后断网也可正常进入；也可把整个文件夹保存到电脑或手机，直接双击本页离线使用。</p>
+    </div>
+    <div class="foot-actions">
+      <button class="btn primary" id="cacheBtn" type="button">立即缓存全部实验室</button>
+      <button class="btn" id="checkBtn" type="button">检查离线状态</button>
+    </div>
+  </div>
+  <div class="tip">提示：手机浏览器可「添加到主屏幕」当应用使用；在实验室内按系统返回键即可回到本页。</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  const ASSETS=['./','./index.html','./manifest.webmanifest','./icon.svg',
+    './lab-system/物理.html','./lab-system/化学.html','./lab-system/数学.html','./lab-system/生物.html'];
+  const CACHE='hsci-lab-v1';
+  const statusEl=document.getElementById('status'), statusText=document.getElementById('statusText');
+  const toastEl=document.getElementById('toast');
+  let toastTimer;
+  function toast(msg){toastEl.textContent=msg;toastEl.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('show'),2600);}
+  function setStatus(cls,text){statusEl.className='status '+cls;statusText.textContent=text;}
+  async function check(){
+    if(!('serviceWorker' in navigator)){setStatus('', '当前浏览器不支持离线缓存');return;}
+    if(!navigator.onLine){setStatus('offline','离线模式 · 使用已缓存内容');return;}
+    try{
+      const keys=await caches.keys();
+      const c=keys.includes(CACHE)?await caches.open(CACHE):null;
+      if(c){
+        const done=await Promise.all(ASSETS.map(u=>c.match(u).then(Boolean)));
+        const n=done.filter(Boolean).length;
+        if(n===ASSETS.length){setStatus('ready','离线已就绪 · 可断网使用');return;}
+        setStatus('saving','已缓存 '+n+'/'+ASSETS.length);return;
+      }
+    }catch(e){}
+    setStatus('', '在线 · 正在准备离线缓存');
+  }
+  async function cacheAll(silent){
+    if(!('serviceWorker' in navigator)){if(!silent)toast('此浏览器不支持离线缓存，本地文件仍可直接使用');return;}
+    const reg=await navigator.serviceWorker.ready.catch(()=>null);
+    if(!reg){if(!silent)toast('请通过 http(s) 打开以启用自动缓存');return;}
+    setStatus('saving','正在缓存实验室…');
+    try{
+      const c=await caches.open(CACHE);
+      await c.addAll(ASSETS);
+      setStatus('ready','离线已就绪 · 可断网使用');
+      if(!silent)toast('全部 4 个实验室已缓存，断网也能打开');
+    }catch(e){
+      setStatus('offline','缓存失败，请检查网络');
+      if(!silent)toast('缓存失败：'+e.message);
+    }
+  }
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.register('./sw.js').then(()=>{check();}).catch(()=>{setStatus('','在线 · 本地文件模式');});
+    navigator.serviceWorker.addEventListener('controllerchange',check);
+  }
+  window.addEventListener('online',check);
+  window.addEventListener('offline',check);
+  document.getElementById('cacheBtn').addEventListener('click',()=>cacheAll(false));
+  document.getElementById('checkBtn').addEventListener('click',()=>{check();toast('已刷新离线状态');});
+  check();
+})();
+</script>
+</body>
+</html>

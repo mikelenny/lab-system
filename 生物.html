@@ -1,0 +1,2041 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>生物沙盒 · 高考图形题实验室</title>
+<style>
+:root{
+  --bg:#eef5f1; --panel:#ffffff; --panel2:#f0f7f3; --line:#c3d9cc;
+  --text:#1e293b; --sub:#475569; --brand:#15803d; --brand2:#0f766e;
+  --force:#dc2626; --acc:#15803d; --warn:#b45309; --solid:#475569;
+  --radius:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--text);font-size:14px;line-height:1.6;
+  -webkit-font-smoothing:antialiased;overflow:hidden;overscroll-behavior:none;
+}
+#app{height:100vh;height:100dvh;display:flex;flex-direction:column;}
+
+.topbar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-shrink:0;z-index:10;}
+.topbar h1{font-size:15px;font-weight:700;white-space:nowrap;}
+.topbar .spacer{flex:1;}
+.iconbtn{height:34px;padding:0 10px;border-radius:9px;background:var(--panel2);border:1px solid var(--line);color:var(--text);font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;flex-shrink:0;}
+.iconbtn.on{border-color:var(--brand);color:var(--brand);}
+.iconbtn:active{transform:scale(.95);}
+
+.main{flex:1;display:flex;flex-direction:column;min-height:0;}
+.stage{position:relative;flex:1;min-height:0;display:flex;gap:8px;padding:8px;background:radial-gradient(circle at 50% 0%,#ffffff 0%,#e2f0e8 100%);}
+
+.panelbox{background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:var(--radius);display:flex;flex-direction:column;min-height:0;overflow:hidden;}
+.macro-panel{width:170px;flex-shrink:0;padding:8px;}
+.micro-panel{flex:1;position:relative;min-width:0;display:flex;flex-direction:column;}
+.panel-title{font-size:11px;color:var(--sub);font-weight:700;letter-spacing:.5px;display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;flex-shrink:0;}
+.panel-title b{color:var(--text);font-size:12px;}
+.svgwrap{flex:1;min-height:0;position:relative;overflow:hidden;}
+.svgwrap svg{display:block;width:100%;height:100%;}
+.macro-panel .svgwrap{min-height:0;}
+
+.phasebar{position:absolute;left:8px;right:8px;top:8px;display:flex;gap:4px;z-index:4;pointer-events:none;}
+.phasechip{flex:1;text-align:center;padding:4px 3px;border-radius:8px;background:rgba(255,255,255,.93);border:1px solid var(--line);font-size:10px;color:var(--sub);cursor:pointer;pointer-events:auto;transition:transform .1s ease,box-shadow .15s ease;user-select:none;-webkit-user-select:none;overflow:hidden;}
+.phasechip:active{transform:scale(.96);}
+.phasechip b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.phasechip small{display:block;font-size:9px;opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.phasechip.active{background:var(--brand);color:#fff;border-color:var(--brand);font-weight:700;}
+.phasechip.done{color:var(--acc);border-color:rgba(22,163,74,.45);}
+.phasechip.playing{box-shadow:0 0 0 2px rgba(180,83,9,.7);}
+
+.legend-float{position:absolute;left:10px;bottom:8px;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:9px;padding:4px 8px;font-size:10px;color:var(--sub);z-index:5;max-width:calc(100% - 20px);line-height:1.5;}
+.legend-float .lg-head{cursor:pointer;font-weight:700;color:var(--text);}
+.legend-float .lg-body{display:none;margin-top:4px;}
+.legend-float.open .lg-body{display:block;}
+.legend-float .lg-body span{display:inline-flex;align-items:center;margin-right:8px;white-space:nowrap;}
+.legend-float i{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:3px;}
+
+.triple{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:6px;padding:6px 8px;background:var(--panel);border-top:1px solid var(--line);flex-shrink:0;max-height:31vh;overflow:hidden;}
+.ttabs{display:none;}
+.tcard{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:7px 9px;min-width:0;overflow-y:auto;display:flex;flex-direction:column;}
+.tcard p b.sname{color:var(--warn);font-weight:700;}
+.tcard .eqline{font-family:"Times New Roman",serif;font-size:13px;color:var(--warn);font-weight:700;margin:1px 0 2px;line-height:1.45;word-break:break-word;}
+.eq[data-step]{cursor:pointer;padding-right:20px;position:relative;}
+.eq[data-step]::after{content:'▶';position:absolute;right:7px;top:50%;transform:translateY(-50%);font-size:8px;opacity:.35;font-family:sans-serif;color:var(--sub);}
+.eq[data-step]:hover{border-color:var(--brand);}
+.eq.playing{border-left-color:var(--warn);}
+.eq.playing::after{content:'⏸';opacity:1;color:var(--warn);animation:pulse 1s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.tcard h4{font-size:11px;color:var(--brand);font-weight:700;margin-bottom:4px;flex-shrink:0;}
+.tcard p{font-size:11.5px;line-height:1.55;color:var(--text);}
+.tcard .dim{color:var(--sub);}
+.eq{font-family:"Times New Roman",serif;font-size:12.5px;background:rgba(219,234,225,.6);border-radius:6px;padding:3px 6px;margin:3px 0;color:var(--sub);border-left:2px solid transparent;}
+.eq.on{color:var(--warn);border-left-color:var(--warn);font-weight:700;}
+.eq .tag{font-family:inherit;font-size:10px;color:var(--sub);margin-right:4px;}
+#curveCanvas{width:100%;height:64px;display:block;margin-top:3px;flex-shrink:0;}
+
+.controls{display:flex;flex-direction:column;gap:6px;padding:8px 10px;background:var(--panel);border-top:1px solid var(--line);flex-shrink:0;}
+.ctlrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.btn{padding:7px 11px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;}
+.btn.primary{background:var(--brand);color:#fff;border-color:var(--brand);}
+.btn.warn{background:var(--warn);color:#fff;border-color:var(--warn);}
+.btn.on{background:var(--brand2);color:#fff;border-color:var(--brand2);}
+.btn:active{transform:scale(.95);}
+.dosewrap{display:flex;align-items:center;gap:8px;flex:1;min-width:200px;}
+.dosewrap label{font-size:11px;color:var(--sub);white-space:nowrap;}
+.dosewrap input[type=range]{flex:1;min-width:80px;accent-color:var(--brand);}
+.doseval{font-size:12px;font-weight:700;color:var(--warn);font-variant-numeric:tabular-nums;min-width:52px;text-align:right;}
+.spd{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--sub);}
+.spd input{width:64px;accent-color:var(--brand2);}
+.hint{font-size:10.5px;color:var(--sub);}
+
+.drawer{position:fixed;bottom:0;left:0;right:0;max-height:72vh;background:var(--panel);border-radius:18px 18px 0 0;border-top:1px solid var(--line);z-index:50;transform:translateY(105%);transition:transform .25s ease;overflow:hidden;display:flex;flex-direction:column;max-width:680px;margin:0 auto;}
+.drawer.open{transform:translateY(0);}
+.drawer:not(.open){pointer-events:none;}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--line);}
+.drawer-head h3{font-size:14px;font-weight:700;}
+.drawer-body{padding:12px 16px;overflow-y:auto;font-size:13px;}
+.opt{display:block;width:100%;text-align:left;padding:10px 12px;margin-bottom:8px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:13px;cursor:pointer;}
+.opt.sel{border-color:var(--brand);background:rgba(21,128,61,.1);}
+.opt.right{border-color:var(--acc);background:rgba(22,163,74,.12);}
+.opt.wrong{border-color:var(--force);background:rgba(220,38,38,.1);}
+.opt small{display:block;font-size:11px;color:var(--sub);font-weight:400;margin-top:3px;}
+.code{background:#f0f7f3;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-family:ui-monospace,Consolas,monospace;font-size:11.5px;line-height:1.7;color:var(--sub);white-space:pre-wrap;word-break:break-all;}
+.code .hi{color:var(--warn);font-weight:700;}
+.why{background:rgba(22,163,74,.09);border:1px solid rgba(22,163,74,.35);border-radius:10px;padding:10px 12px;margin-top:10px;color:var(--text);font-size:12.5px;line-height:1.7;}
+.why.gk{background:rgba(180,83,9,.07);border-color:rgba(180,83,9,.35);}
+.gkhead{font-size:11px;color:var(--warn);font-weight:700;margin:10px 0 5px;letter-spacing:.3px;}
+.gkitem{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:7px;}
+.gkq{font-size:12px;color:var(--text);font-weight:600;line-height:1.5;}
+.gkeq{font-family:"Times New Roman",serif;font-size:13px;color:var(--brand);margin-top:3px;line-height:1.55;word-break:break-word;}
+.gktip{font-size:11px;color:var(--sub);margin-top:3px;line-height:1.5;}
+
+@media(min-width:701px){
+  .drawer{left:auto;right:0;width:420px;max-width:420px;border-radius:18px 0 0 0;}
+  .triple{max-height:34vh;}
+}
+@media(max-width:700px){
+  body{font-size:13px;}
+  .topbar{gap:5px;padding:6px 8px;}
+  .topbar h1{font-size:14px;}
+  .iconbtn{height:32px;padding:0 7px;font-size:11px;}
+  #sceneBtn .lbl{display:none;}
+  .stage{padding:6px;gap:6px;}
+  .macro-panel{width:92px;padding:5px;border-radius:12px;}
+  .macro-panel .panel-title{flex-direction:column;align-items:stretch;gap:1px;margin-bottom:2px;}
+  .macro-panel .panel-title span{font-size:9px;line-height:1.1;letter-spacing:0;white-space:nowrap;}
+  .macro-panel .panel-title b{font-size:10.5px;line-height:1.2;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .panel-title{font-size:9.5px;margin-bottom:3px;}
+  .micro-panel{border-radius:12px;}
+  .phasebar{left:5px;right:5px;top:5px;gap:3px;}
+  .phasechip{padding:4px 2px;font-size:9px;line-height:1.25;min-height:40px;display:flex;align-items:center;justify-content:center;white-space:normal;}
+  .phasechip b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:9.5px;line-height:1.25;}
+  .phasechip small{display:none;}
+  .legend-float{left:6px;bottom:6px;padding:3px 6px;font-size:9px;}
+  .triple{display:flex;flex-direction:column;gap:4px;padding:4px 6px 5px;max-height:none;overflow:visible;}
+  .ttabs{display:flex;gap:4px;}
+  .ttabs button{flex:1;padding:6px 3px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--sub);font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;}
+  .ttabs button.on{background:var(--brand);color:#fff;border-color:var(--brand);}
+  .triple .tcard{display:none;max-height:23vh;min-height:88px;padding:6px 8px;border-radius:9px;}
+  .triple.tab-macro .t-macro,.triple.tab-micro .t-micro,.triple.tab-symbol .t-symbol{display:flex;}
+  .triple.tab-symbol .t-symbol{overflow-y:auto;}
+  .tcard p{font-size:11.5px;line-height:1.5;}
+  .eq{font-size:12px;padding:3px 6px;}
+  .controls{padding:5px 7px 6px;gap:4px;padding-bottom:calc(6px + env(safe-area-inset-bottom));}
+  .btn{padding:6px 8px;font-size:11px;border-radius:8px;}
+  .btn.primary{padding:6px 10px;}
+  .ctlrow{gap:5px;}
+  .dosewrap{gap:6px;min-width:0;}
+  .dosewrap label{font-size:10px;}
+  .doseval{min-width:42px;font-size:11px;}
+  .spd{font-size:10px;gap:3px;}
+  .spd input{width:54px;}
+  .hint{font-size:9.5px;line-height:1.4;}
+  .drawer{max-height:82vh;border-radius:16px 16px 0 0;}
+  .code{font-size:10.5px;padding:8px 10px;}
+  .drawer-body{padding:10px 12px;padding-bottom:calc(12px + env(safe-area-inset-bottom));}
+  .opt{padding:9px 10px;font-size:12.5px;}
+}
+@media(max-width:380px){
+  .macro-panel{width:78px;}
+  .topbar h1{font-size:13px;}
+  .iconbtn{padding:0 5px;font-size:10.5px;height:30px;}
+  .phasechip b{font-size:8.8px;}
+  .ttabs button{font-size:10.5px;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <h1>生物沙盒</h1>
+    <button class="iconbtn" id="sceneBtn"><span class="lbl">场景: </span><span id="sceneName">细胞结构</span></button>
+    <div class="spacer"></div>
+    <button class="iconbtn" id="predictBtn">先猜一猜</button>
+    <button class="iconbtn" id="ruleBtn">原理</button>
+    <button class="iconbtn" id="resetBtn">重置</button>
+  </div>
+
+  <div class="main">
+    <div class="stage">
+      <div class="panelbox macro-panel">
+        <div class="panel-title"><span>宏观</span><b id="macroTag">—</b></div>
+        <div class="svgwrap" id="macroWrap"></div>
+      </div>
+      <div class="panelbox micro-panel">
+        <div class="phasebar" id="phasebar"></div>
+        <div class="svgwrap" id="microWrap"></div>
+        <div class="legend-float" id="legend">
+          <div class="lg-head" id="lgHead">图例 ▸</div>
+          <div class="lg-body" id="lgBody"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="triple tab-micro" id="triple">
+      <div class="ttabs" id="ttabs">
+        <button data-tab="macro">① 现象</button>
+        <button data-tab="micro">② 微观</button>
+        <button data-tab="symbol">③ 原理与曲线</button>
+      </div>
+      <div class="tcard t-macro"><h4>① 宏观现象</h4><p id="txtMacro"></p></div>
+      <div class="tcard t-micro"><h4>② 微观机制</h4><p id="txtMicro"></p></div>
+      <div class="tcard t-symbol"><h4>③ 原理与曲线</h4><div id="eqBox"></div><canvas id="curveCanvas"></canvas></div>
+    </div>
+
+    <div class="controls">
+      <div class="ctlrow">
+        <button class="btn primary" id="playBtn">▶ 播放</button>
+        <button class="btn" id="stepBtn">单步 +</button>
+        <button class="btn" id="backBtn">单步 −</button>
+        <div class="spd"><span>速度</span><input type="range" id="speed" min="0.3" max="2" step="0.1" value="0.6"><span id="speedVal">0.6×</span></div>
+      </div>
+      <div class="ctlrow">
+        <div class="dosewrap">
+          <label id="doseLabel">条件</label>
+          <input type="range" id="dose" min="0" max="100" step="0.5" value="0">
+          <span class="doseval" id="doseVal">0</span>
+        </div>
+      </div>
+      <div class="hint" id="hint">拖动滑块改变条件，或点"播放"逐步拆解过程；点"先猜一猜"再验证。</div>
+    </div>
+  </div>
+</div>
+
+<div class="drawer" id="drawer">
+  <div class="drawer-head"><h3 id="drawerTitle">先猜一猜</h3><button class="iconbtn" id="drawerClose">关闭</button></div>
+  <div class="drawer-body" id="drawerBody"></div>
+</div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const fmt=v=>(Math.round(v*10)/10).toFixed(1);
+const smooth01=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
+const easeIO=x=>x<0.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+const A=(a,v)=>a+v; // 数字加法辅助
+
+/* ==================== SVG 原语库（教材风格） ====================
+   所有函数返回 SVG 字符串片段，viewBox 统一 0 0 600 400。
+   配色贴近人教版教材插图：线条深灰、结构用柔和区分色。
+*/
+const C={
+  line:'#475569', cell:'#e8f3ea', cellL:'#bfe3c8', wall:'#8fbf94',
+  nucleus:'#c9b8e8', nucleusL:'#e8dcf7', mito:'#f3a86b', mitoL:'#ffe0c2',
+  chloro:'#5fae5f', chloroL:'#c9e8c9', er:'#8fbcd6', golgi:'#e0b7d8',
+  membrane:'#5b8fb0', phos:'#7fb2ce', protein:'#c98fb0', dna:'#7a6fc0',
+  arrow:'#b45309', hot:'#dc2626', cool:'#0284c7', atp:'#d97706', sugar:'#16a34a',
+  bg:'#f7fbf8', ghost:'#cbd5e1'
+};
+const NS='http://www.w3.org/2000/svg';
+
+// 通用文字
+function tx(x,y,s,o={}){
+  const fs=o.fs||13, col=o.c||C.line, anc=o.a||'middle', w=o.w||400, f=o.f?'font-weight="'+o.f+'" ':'';
+  return `<text x="${x}" y="${y}" fill="${col}" font-size="${fs}" text-anchor="${anc}" ${f} font-family="'PingFang SC','Microsoft YaHei',sans-serif" ${o.op?`opacity="${o.op}"`:''}>${s}</text>`;
+}
+// 直线 / 引线（教材标注用直线，水平文字）
+function ln(x1,y1,x2,y2,o={}){
+  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${o.c||C.line}" stroke-width="${o.w||1.6}" ${o.dash?`stroke-dasharray="${o.dash}"`:''} stroke-linecap="round" ${o.op?`opacity="${o.op}"`:''}/>`;
+}
+// 引线标注：从结构点引到标签点，水平文字
+function lead(x1,y1,x2,y2,label,o={}){
+  const side = x2<x1?'end':'start';
+  const dy = o.dy||4;
+  return ln(x1,y1,x2,y2,{c:o.c||'#64748b',w:o.w||1.2})+
+    tx(x2+(side==='end'?-3:3),y2+dy,label,{a:side,fs:o.fs||12,c:o.tc||C.line,f:o.f});
+}
+// 箭头（带箭头头部）
+function ar(x1,y1,x2,y2,o={}){
+  const col=o.c||C.arrow, w=o.w||2.2, hs=o.hs||8;
+  const ang=Math.atan2(y2-y1,x2-x1), a1=ang+Math.PI-0.42, a2=ang+Math.PI+0.42;
+  const p1=`${x2+hs*Math.cos(a1)},${y2+hs*Math.sin(a1)}`, p2=`${x2+hs*Math.cos(a2)},${y2+hs*Math.sin(a2)}`;
+  return ln(x1,y1,x2,y2,{c:col,w:w,dash:o.dash,op:o.op})+
+    `<polygon points="${x2},${y2} ${p1} ${p2}" fill="${col}" ${o.op?`opacity="${o.op}"`:''}/>`;
+}
+// 曲线箭头
+function car(path,o={}){
+  const col=o.c||C.arrow, w=o.w||2, id='ah'+Math.random().toString(36).slice(2,7);
+  return `<defs><marker id="${id}" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L6,3 L0,6 Z" fill="${col}"/></marker></defs>`+
+    `<path d="${path}" fill="none" stroke="${col}" stroke-width="${w}" marker-end="url(#${id})" ${o.dash?`stroke-dasharray="${o.dash}"`:''} ${o.op?`opacity="${o.op}"`:''}/>`;
+}
+// 圆角矩形
+function rect(x,y,w,h,o={}){
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${o.r||8}" fill="${o.fill||'none'}" stroke="${o.c||'none'}" stroke-width="${o.sw||1.5}" ${o.op?`opacity="${o.op}"`:''}/>`;
+}
+function circ(x,y,r,o={}){
+  return `<circle cx="${x}" cy="${y}" r="${r}" fill="${o.fill||'none'}" stroke="${o.c||'none'}" stroke-width="${o.sw||1.5}" ${o.op?`opacity="${o.op}"`:''}/>`;
+}
+function ell(x,y,rx,ry,o={}){
+  return `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${o.fill||'none'}" stroke="${o.c||'none'}" stroke-width="${o.sw||1.5}" ${o.op?`opacity="${o.op}"`:''}/>`;
+}
+function path(d,o={}){
+  return `<path d="${d}" fill="${o.fill||'none'}" stroke="${o.c||'none'}" stroke-width="${o.sw||1.5}" ${o.op?`opacity="${o.op}"`:''} ${o.dash?`stroke-dasharray="${o.dash}"`:''}/>`;
+}
+// 高亮光圈（强调当前步骤的结构）
+function halo(x,y,rx,ry,o={}){
+  return `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="none" stroke="${o.c||'#b45309'}" stroke-width="2.6" stroke-dasharray="6 4" opacity="${o.op||0.9}"><animateTransform attributeName="transform" type="rotate" from="0 ${x} ${y}" to="360 ${x} ${y}" dur="8s" repeatCount="indefinite"/></ellipse>`;
+}
+// 药丸标签
+function pill(x,y,w,txtS,o={}){
+  const h=o.h||20, c=o.bg||'#fff7ed', s=o.c||C.arrow;
+  return `<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="${h/2}" fill="${c}" stroke="${s}" stroke-width="1.3"/>`+
+    tx(x,y+4.5,txtS,{fs:o.fs||11,c:s,f:'700'});
+}
+
+/* ---------- 细胞器标准画法 ---------- */
+// 线粒体：椭圆 + 双层膜 + 内嵴（内膜折叠的隔板，两端连内膜）
+function mito(x,y,rx,ry,o={}){
+  const col=o.c||C.mito, fill=o.fill||C.mitoL, hi=o.hi||false;
+  let s=ell(x,y,rx,ry,{fill,c:col,sw:1.8});
+  s+=ell(x,y,rx-4,ry-4,{c:col,sw:1.1});
+  const n=o.cristae||4;
+  for(let i=0;i<n;i++){
+    const xx=x-rx+9+i*(2*rx-18)/(n-1||1);
+    s+=path(`M${xx},${y-ry+5} q${(i%2?7:-7)},${ry-5} 0,${2*ry-10}`,{c:col,sw:1.4});
+  }
+  if(hi) s+=halo(x,y,rx+6,ry+6,{c:'#b45309'});
+  if(o.label) s+=tx(x,y+4,o.label,{fs:9,c:'#9a3412',f:'700'});
+  return s;
+}
+// 叶绿体：椭圆 + 双层膜 + 基粒（堆叠圆盘）+ 基质片层
+function chloro(x,y,rx,ry,o={}){
+  const col=o.c||C.chloro, fill=o.fill||C.chloroL, hi=o.hi||false;
+  let s=ell(x,y,rx,ry,{fill,c:col,sw:1.8});
+  s+=ell(x,y,rx-4,ry-4,{c:col,sw:1.1});
+  const stacks=o.stacks||3, per=o.per||4;
+  const xs=[x-rx*0.5,x,x+rx*0.5];
+  for(let k=0;k<stacks;k++){
+    const gx=xs[k]||x;
+    for(let i=0;i<per;i++){
+      const gy=y-ry*0.45+i*5;
+      s+=ell(gx,gy,7,2.4,{fill:'#3f8f3f',c:col,sw:0.8});
+    }
+  }
+  s+=ln(x-rx*0.5,y,x+rx*0.5,y,{c:col,w:1,dash:'3 2'});
+  if(hi) s+=halo(x,y,rx+6,ry+6,{c:'#b45309'});
+  if(o.label) s+=tx(x,y+ry+12,o.label,{fs:10,c:'#166534',f:'700'});
+  return s;
+}
+// 细胞核：大圆 + 双层核膜 + 核孔 + 核仁 + 染色质
+function nucleus(x,y,r,o={}){
+  const col=o.c||'#7c6aa8', fill=o.fill||C.nucleusL, hi=o.hi||false;
+  let s=circ(x,y,r,{fill,c:col,sw:1.8});
+  s+=circ(x,y,r-4,{c:col,sw:1,dash:'5 3'});
+  s+=circ(x-6,y-2,7,{fill:o.nucleolus||'#9a86c4',c:'#7c6aa8',sw:1});
+  s+=path(`M${x+6},${y-10} q8,6 2,14`,{c:'#a894d0',sw:1.2});
+  s+=path(`M${x+12},${y-4} q6,8 -1,14`,{c:'#a894d0',sw:1.2});
+  if(hi) s+=halo(x,y,r+7,r+7,{c:'#b45309'});
+  return s;
+}
+// 内质网：核旁的网状折叠膜（可带核糖体小点）
+function er(x,y,w,h,o={}){
+  const rough=o.rough!==false, col=C.er;
+  let s='';
+  for(let i=0;i<4;i++){
+    const yy=y+i*(h/4);
+    s+=path(`M${x},${yy} q${w*0.25},${-6} ${w*0.5},0 t${w*0.5},0`,{c:col,sw:1.8});
+    if(rough) for(let j=0;j<5;j++) s+=circ(x+12+j*(w-24)/4,yy-3,1.6,{fill:'#475569'});
+  }
+  if(o.hi) s+=halo(x+w/2,y+h/2,w/2+8,h/2+8,{c:'#b45309'});
+  return s;
+}
+// 高尔基体：堆叠的弯曲扁囊 + 周围小囊泡
+function golgi(x,y,w,o={}){
+  const col=C.golgi; let s='';
+  for(let i=0;i<4;i++){
+    const yy=y+i*7;
+    s+=path(`M${x},${yy} q${w/2},${10} ${w},0 q${-w/2},${6} ${-w},0`,{fill:'#f7e6f3',c:col,sw:1.4});
+  }
+  s+=circ(x-8,y-6,3,{c:col,sw:1}); s+=circ(x+w+8,y+18,3.5,{c:col,sw:1});
+  s+=circ(x+w+14,y+10,2.5,{c:col,sw:1});
+  if(o.hi) s+=halo(x+w/2,y+12,w/2+8,20,{c:'#b45309'});
+  return s;
+}
+// 中心体：一对垂直短筒 + 星射线
+function centrosome(x,y,o={}){
+  let s=rect(x-3,y-8,6,16,{fill:'#94a3b8',c:'#64748b',sw:1,r:2});
+  s+=rect(x-8,y-3,16,6,{fill:'#94a3b8',c:'#64748b',sw:1,r:2});
+  if(o.star) for(let i=0;i<8;i++){const a=i*Math.PI/4;s+=ln(x+8*Math.cos(a),y+8*Math.sin(a),x+18*Math.cos(a),y+18*Math.sin(a),{c:'#94a3b8',w:1});}
+  return s;
+}
+// 磷脂分子：亲水头(圆) + 疏水尾(两条波浪)
+function phospholipid(x,y,flip,o={}){
+  const col=o.c||C.phos, dir=flip?-1:1;
+  return circ(x,y,4,{fill:col,c:'#3f7fa6',sw:0.8})+
+    path(`M${x-1.5},${y+4*dir} q-2,${5*dir} 0,${10*dir}`,{c:col,sw:1.2})+
+    path(`M${x+1.5},${y+4*dir} q2,${5*dir} 0,${10*dir}`,{c:col,sw:1.2});
+}
+// 染色体：X形（两条姐妹染色单体，着丝点在中间）；可给基因标签
+function chromosome(x,y,scale,color,o={}){
+  const s=scale||1, col=color||'#7a6fc0';
+  const w=9*s,h=22*s;
+  let g=`<g transform="translate(${x},${y}) rotate(${o.rot||0})">`;
+  g+=path(`M0,0 C${-w},${-h*0.5} ${-w},${-h} 0,${-h}`,{c:col,sw:4*s,fill:'none'});
+  g+=path(`M0,0 C${w},${-h*0.5} ${w},${-h} 0,${-h}`,{c:col,sw:4*s,fill:'none'});
+  g+=path(`M0,0 C${-w},${h*0.5} ${-w},${h} 0,${h}`,{c:col,sw:4*s,fill:'none'});
+  g+=path(`M0,0 C${w},${h*0.5} ${w},${h} 0,${h}`,{c:col,sw:4*s,fill:'none'});
+  g+=circ(0,0,2.2*s,{fill:'#dc2626'}); // 着丝点
+  if(o.gene) g+=tx(0,-h*0.6,o.gene,{fs:9,c:'#b45309',f:'700'});
+  g+='</g>';
+  return g;
+}
+// 单条染色单体（棒状）
+function chromatid(x,y,len,color,o={}){
+  const s=o.scale||1;
+  return `<g transform="translate(${x},${y}) rotate(${o.rot||0})">`+
+    path(`M0,${-len/2} L0,${len/2}`,{c:color||'#7a6fc0',sw:5*s,fill:'none',op:o.op})+
+    circ(0,0,2.2*s,{fill:'#dc2626'})+'</g>';
+}
+// DNA双螺旋（一段）
+function dnaHelix(x,y,w,h,o={}){
+  let s=''; const turns=o.turns||3, n=40;
+  for(let i=0;i<n;i++){
+    const t=i/(n-1), xx=x+t*w, ph=t*turns*Math.PI*2;
+    const y1=y+h/2+Math.sin(ph)*h/2, y2=y+h/2-Math.sin(ph)*h/2;
+    s+=circ(xx,y1,2,{fill:i%2?'#7a6fc0':'#8b7fd4'});
+    s+=circ(xx,y2,2,{fill:i%2?'#a89ad8':'#6a5fb0'});
+    if(i>0){const pt=(i-1)/(n-1),pxx=x+pt*w,pph=pt*turns*Math.PI*2;
+      s+=ln(pxx,y+h/2+Math.sin(pph)*h/2,xx,y1,{c:'#cbd5e1',w:0.8});
+      s+=ln(pxx,y+h/2-Math.sin(pph)*h/2,xx,y2,{c:'#cbd5e1',w:0.8});}
+  }
+  return s;
+}
+// 坐标轴（曲线用）
+function axes(x,y,w,h,xlab,ylab,o={}){
+  let s=ln(x,y+h,x+w,y+h,{c:'#475569',w:1.4})+ln(x,y,x,y+h,{c:'#475569',w:1.4});
+  s+=ar(x,y+h,x+w+8,y+h,{c:'#475569',w:1.4,hs:6});
+  s+=ar(x,y,x,y-8,{c:'#475569',w:1.4,hs:6});
+  s+=tx(x+w+10,y+h+4,xlab,{a:'start',fs:10,c:'#475569'});
+  s+=tx(x-4,y-12,ylab,{a:'end',fs:10,c:'#475569'});
+  if(o.ticks) for(let i=1;i<=o.ticks;i++) s+=ln(x+w*i/o.ticks,y+h,x+w*i/o.ticks,y+h+3,{c:'#94a3b8',w:1});
+  return s;
+}
+// SVG 外层包装
+function wrapSvg(inner,o={}){
+  return `<svg viewBox="0 0 600 472" preserveAspectRatio="${o.par||'xMidYMid meet'}" xmlns="${NS}">`+
+    `<rect width="600" height="472" fill="${C.bg}"/>`+
+    `<g transform="translate(0,54)">`+inner+`</g></svg>`;
+}
+
+/* ============ 场景定义（见下方 SCENES） ============ */
+const SCENES = {
+/* ============ 1. 细胞亚显微结构（动植物二合一） ============ */
+cell:{
+  name:'细胞亚显微结构', doseLabel:'观察顺序', doseMin:0, doseMax:100, doseStep:1, doseUnit:'',
+  hint:'拖动滑块按教材标注顺序逐个认识细胞器；虚线光圈标出当前结构。',
+  legend:[
+    {c:C.nucleus,t:'细胞核'},{c:C.mito,t:'线粒体'},{c:C.chloro,t:'叶绿体'},
+    {c:C.er,t:'内质网'},{c:C.golgi,t:'高尔基体'},{c:C.membrane,t:'细胞膜'}
+  ],
+  phases:[
+    {name:'细胞膜',sub:'系统边界',d0:0,d1:14},
+    {name:'细胞核',sub:'控制中心',d0:14,d1:28},
+    {name:'线粒体',sub:'动力车间',d0:28,d1:42},
+    {name:'叶绿体',sub:'养料车间',d0:42,d1:56},
+    {name:'核糖体',sub:'蛋白装配',d0:56,d1:70},
+    {name:'内质网',sub:'加工运输',d0:70,d1:84},
+    {name:'高尔基体',sub:'分类包装',d0:84,d1:100}
+  ],
+  calc(d){
+    const i=doseToPhase(d);
+    const tag=['细胞膜','细胞核','线粒体','叶绿体','核糖体','内质网','高尔基体'][i];
+    const desc=[
+      '紧贴细胞壁内侧的一层薄膜，<b>控制物质进出</b>，进行细胞间信息交流。',
+      '遗传信息库，细胞代谢和遗传的<b>控制中心</b>；核孔是大分子进出的通道。',
+      '双层膜细胞器，内膜向内折叠成<b>嵴</b>以增大膜面积，是有氧呼吸主要场所。',
+      '双层膜细胞器，类囊体堆叠成<b>基粒</b>，光合色素分布于类囊体薄膜。',
+      '无膜结构，由rRNA和蛋白质组成，是<b>合成蛋白质</b>的场所。',
+      '由膜围成的管状、泡状结构，粗面内质网附着核糖体，参与蛋白质加工与运输。',
+      '由扁平囊和囊泡组成，对来自内质网的蛋白质进一步<b>加工、分类、包装</b>。'
+    ];
+    return {macroTag:tag,doseText:tag,
+      macroText:`<b>动物细胞</b>与<b>植物细胞</b>亚显微结构模式图。二者共有细胞膜、细胞质、细胞核、线粒体等；植物细胞特有细胞壁、叶绿体、中央大液泡。`,
+      microText:`<b>${tag}</b>：${desc[i]}`};
+  },
+  draw(st,d,i,t){
+    const on=k=>k===i; // 当前高亮
+    let s=tx(150,26,'动物细胞亚显微结构',{fs:14,c:'#166534',f:'700'});
+    s+=tx(450,26,'植物细胞亚显微结构',{fs:14,c:'#166534',f:'700'});
+    // ===== 动物细胞：不规则圆形轮廓 =====
+    s+=path('M62,150 C55,95 110,60 168,66 C224,72 252,120 244,176 C238,226 196,262 140,258 C86,254 66,205 62,150 Z',
+      {fill:'#f3faf4',c:C.membrane,sw:2.2,op:on(0)?1:0.9});
+    if(on(0)) s+=halo(152,162,100,100,{c:'#b45309'});
+    // 中心体
+    s+=centrosome(214,120,{star:true});
+    // 细胞核
+    s+=nucleus(140,140,30,{hi:on(1)});
+    // 线粒体
+    s+=mito(196,208,22,13,{hi:on(2),label:''});
+    s+=mito(95,208,18,11,{hi:on(2)});
+    // 内质网
+    s+=er(92,150,44,40,{hi:on(5)});
+    // 高尔基体
+    s+=golgi(180,240,40,{hi:on(6)});
+    // 核糖体（小点）
+    const rib=[[120,190],[132,196],[150,192],[168,180],[110,176],[205,160]];
+    rib.forEach(([x,y])=>{s+=circ(x,y,2.4,{fill:on(4)?'#dc2626':'#64748b',c:'none'});});
+    if(on(4)) s+=halo(140,188,60,26,{c:'#b45309'});
+    // 动物细胞标注
+    s+=lead(140,140,60,52,'细胞核',{c:'#7c6aa8',tc:'#5b4a8a',f:'700'});
+    s+=lead(196,208,270,220,'线粒体',{c:C.mito,tc:'#9a3412',f:'700'});
+    s+=lead(214,120,272,84,'中心体',{c:'#64748b'});
+    s+=lead(180,240,258,278,'高尔基体',{c:C.golgi,tc:'#9d4a86'});
+    // ===== 植物细胞：矩形（细胞壁+细胞膜）=====
+    s+=rect(340,66,220,190,{fill:'#f6fbf4',c:C.wall,sw:5,r:6});
+    s+=rect(345,71,210,180,{fill:'none',c:C.membrane,sw:1.8,r:4});
+    if(on(0)) s+=halo(450,160,118,102,{c:'#b45309'});
+    // 中央大液泡
+    s+=ell(448,190,72,50,{fill:'#dceef7',c:'#7fb2ce',sw:1.6});
+    s+=tx(448,194,'中央大液泡',{fs:11,c:'#0369a1'});
+    // 细胞核（被液泡挤到一侧）
+    s+=nucleus(392,112,22,{hi:on(1)});
+    // 叶绿体
+    s+=chloro(528,104,26,15,{hi:on(3),label:''});
+    s+=chloro(360,196,20,12,{hi:on(3),label:''});
+    // 线粒体
+    s+=mito(470,112,16,10,{hi:on(2)});
+    // 内质网、高尔基体
+    s+=er(386,140,34,26,{hi:on(5)});
+    s+=golgi(500,232,34,{hi:on(6)});
+    // 核糖体
+    [[410,150],[424,146],[438,154],[516,150]].forEach(([x,y])=>s+=circ(x,y,2.2,{fill:on(4)?'#dc2626':'#64748b',c:'none'}));
+    // 植物标注
+    s+=lead(340,160,300,150,'细胞壁',{c:C.wall,tc:'#4d7c50',f:'700'});
+    s+=lead(528,104,588,86,'叶绿体',{c:C.chloro,tc:'#166534',f:'700'});
+    s+=lead(448,190,560,300,'液泡',{c:'#7fb2ce',tc:'#0369a1'});
+    // 底部说明条
+    s+=pill(300,352,300,'双层膜：线粒体·叶绿体　|　无膜：核糖体·中心体',{bg:'#fff7ed',c:C.arrow,fs:11});
+    return s;
+  },
+  macro(st,d,i){
+    let s=tx(85,22,'宏观：细胞形态',{fs:11,c:'#475569',f:'700'});
+    // 动物细胞小图
+    s+=ell(85,90,52,40,{fill:'#eef6ef',c:C.membrane,sw:1.5});
+    s+=circ(85,88,16,{fill:C.nucleusL,c:'#7c6aa8',sw:1});
+    s+=tx(85,140,'动物细胞',{fs:11,c:'#475569'});
+    // 植物细胞小图
+    s+=rect(33,168,104,80,{fill:'#f2faf0',c:C.wall,sw:3,r:3});
+    s+=ell(85,208,32,22,{fill:'#dceef7',c:'#7fb2ce',sw:1});
+    s+=ell(52,190,10,6,{fill:C.chloroL,c:C.chloro,sw:1});
+    s+=tx(85,268,'植物细胞',{fs:11,c:'#475569'});
+    s+=tx(85,288,'有细胞壁·叶绿体·大液泡',{fs:9,c:'#166534'});
+    return s;
+  },
+  curve(d){return null;},
+  eqs:[
+    {tag:'共性',t:'都有细胞膜、细胞质、细胞核、线粒体、核糖体、内质网、高尔基体'},
+    {tag:'区别',t:'植物特有：细胞壁、叶绿体、中央大液泡；动物特有：中心体（低等植物也有）'},
+    {tag:'双层膜',t:'线粒体、叶绿体、核膜（细胞核）'},
+    {tag:'无膜',t:'核糖体、中心体'},
+    {tag:'易错',t:'含色素的细胞器：叶绿体、液泡；不含磷脂的细胞器：核糖体、中心体'}
+  ],
+  predict:{
+    q:'下列关于细胞结构的叙述，正确的是？',
+    opts:['所有植物细胞都有叶绿体','线粒体是合成蛋白质的场所','核糖体和中心体都不具有膜结构','动物细胞具有细胞壁'],
+    ans:2,
+    why:'叶绿体只存在于<b>见光部位</b>的植物细胞（如根细胞没有）；蛋白质合成场所是<b>核糖体</b>；动物细胞<b>无细胞壁</b>。核糖体与中心体均无膜结构。'
+  },
+  rules:[
+    {t:'先看有无细胞壁',d:'有细胞壁→植物细胞（或真菌/细菌）；无细胞壁→动物细胞。植物细胞还应有叶绿体、中央大液泡。'},
+    {t:'双层膜三兄弟',d:'线粒体（内有嵴）、叶绿体（内有基粒）、核膜（核孔）。注意题干问的是"细胞器"还是"结构"。'},
+    {t:'内膜折叠 vs 类囊体堆叠',d:'线粒体内膜向内折叠成嵴；叶绿体内膜平滑，光合膜是独立的类囊体，堆叠成基粒。这是最常考的识图区分点。'},
+    {t:'分泌蛋白路线',d:'核糖体→内质网→高尔基体→细胞膜，全程由线粒体供能，穿过0层生物膜。'}
+  ],
+  gk:[
+    {q:'（2024·湖南衡阳三模）图1为某细胞电镜下亚显微结构示意图，1~7表示细胞结构；图2表示三种细胞器中三种有机物含量。据图分析作答。',tip:'常考：识别细胞器序号、判断动/植物细胞、结合有机物含量推断细胞器类型。'},
+    {q:'动、植物细胞二合一亚显微结构模式图 综合题',eq:'提供能量的"动力车间" → [ ]线粒体；与植物细胞壁形成有关 → 高尔基体；染色质与染色体是同一物质不同时期两种状态。',tip:'教材原图变形题，序号与名称对应是得分关键。'}
+  ]
+},
+/* ============ 2. 分泌蛋白合成与运输 ============ */
+protein:{
+  name:'分泌蛋白合成运输', doseLabel:'追踪时间', doseMin:0, doseMax:100, doseStep:1, doseUnit:'',
+  hint:'拖动滑块追踪一分子分泌蛋白从合成到分泌的全过程；注意它穿过几层膜。',
+  legend:[{c:'#dc2626',t:'分泌蛋白'},{c:C.er,t:'内质网'},{c:C.golgi,t:'高尔基体'},{c:C.mito,t:'线粒体供能'}],
+  phases:[
+    {name:'核糖体合成',sub:'氨基酸→肽链',d0:0,d1:20},
+    {name:'内质网加工',sub:'初步加工·囊泡',d0:20,d1:40},
+    {name:'囊泡运输',sub:'到高尔基体',d0:40,d1:60},
+    {name:'高尔基体再加工',sub:'分类包装',d0:60,d1:80},
+    {name:'囊泡分泌',sub:'胞吐出细胞',d0:80,d1:100}
+  ],
+  calc(d){
+    const i=doseToPhase(d);
+    const tag=['核糖体合成','内质网加工','囊泡运输','高尔基体再加工','囊泡分泌'][i];
+    const desc=[
+      '氨基酸在<b>附着于内质网的核糖体</b>上脱水缩合形成多肽链。',
+      '肽链进入内质网腔进行初步加工（折叠、糖基化），内质网"出芽"形成<b>囊泡</b>包裹蛋白质。',
+      '囊泡沿细胞骨架移动，与高尔基体膜融合，将蛋白质送入高尔基体。',
+      '高尔基体对蛋白质进一步<b>加工、分类、包装</b>，形成分泌小泡。',
+      '分泌小泡移向细胞膜并与之融合，通过<b>胞吐</b>将蛋白质释放到细胞外。'
+    ];
+    return {macroTag:tag,doseText:tag,
+      macroText:'分泌蛋白（如抗体、消化酶、胰岛素）在细胞内合成后分泌到细胞外发挥作用，整个过程需要多种细胞器分工合作。',
+      microText:`<b>${tag}</b>：${desc[i]}`};
+  },
+  draw(st,d,i,t){
+    const on=k=>k===i;
+    let s=tx(300,24,'分泌蛋白的合成与运输（全程穿过 0 层膜）',{fs:14,c:'#166534',f:'700'});
+    // 细胞轮廓
+    s+=path('M90,150 C80,90 150,64 300,66 C450,68 520,96 512,170 C504,238 440,268 300,266 C160,264 100,220 90,150 Z',
+      {fill:'#f6fbf7',c:C.membrane,sw:2.2});
+    // 细胞核
+    s+=nucleus(180,120,26,{});
+    s+=tx(180,158,'细胞核',{fs:10,c:'#7c6aa8'});
+    // 粗面内质网（核旁）+ 核糖体
+    s+=er(150,168,80,44,{hi:on(1)});
+    s+=tx(190,232,'内质网',{fs:11,c:'#0369a1',f:'700'});
+    s+=circ(170,176,3,{fill:'#475569'});s+=circ(190,180,3,{fill:'#475569'});
+    // 高尔基体
+    s+=golgi(330,150,60,{hi:on(3)});
+    s+=tx(360,200,'高尔基体',{fs:11,c:'#9d4a86',f:'700'});
+    // 线粒体供能
+    s+=mito(430,236,24,14,{hi:false});
+    s+=tx(430,262,'线粒体供能',{fs:10,c:'#9a3412'});
+    // 细胞膜分泌位点
+    s+=tx(500,150,'→细胞外',{fs:11,c:'#b45309',f:'700'});
+    // 分泌蛋白路径（红点）随进度移动
+    const pathPts=[[170,176],[190,180],[230,176],[280,168],[330,168],[360,168],[410,160],[470,154],[510,150]];
+    const seg=clamp(d/100,0,1)*(pathPts.length-1);
+    const si=Math.floor(seg), frac=seg-si;
+    const px=lerp(pathPts[si][0],pathPts[Math.min(si+1,pathPts.length-1)][0],frac);
+    const py=lerp(pathPts[si][1],pathPts[Math.min(si+1,pathPts.length-1)][1],frac);
+    // 轨迹虚线
+    s+=path('M170,176 C230,170 300,168 360,168 C430,164 480,156 510,150',{c:'#fca5a5',sw:2,dash:'5 5'});
+    // 沿途的蛋白（已走过的留淡红）
+    for(let k=0;k<=si&&k<pathPts.length;k++) s+=circ(pathPts[k][0],pathPts[k][1],3,{fill:'#fca5a5',c:'#dc2626',sw:0.8});
+    s+=circ(px,py,5.5,{fill:'#dc2626',c:'#991b1b',sw:1.2});
+    s+=tx(px,py-12,'蛋白',{fs:9,c:'#dc2626',f:'700'});
+    // 囊泡（在运输阶段画）
+    if(i>=1&&i<=3){s+=circ(lerp(240,310,(d-20)/40),170,7,{fill:'#fff7ed',c:C.golgi,sw:1.4});}
+    if(i>=3){s+=circ(lerp(390,470,(d-60)/40),160,7,{fill:'#fff7ed',c:C.golgi,sw:1.4});}
+    // 高亮标签
+    const stageTag=['①核糖体：合成肽链','②内质网：初步加工','③囊泡：运输','④高尔基体：再加工','⑤胞吐：分泌到细胞外'][i];
+    s+=pill(300,356,300,stageTag,{bg:'#fff7ed',c:C.arrow,fs:11});
+    return s;
+  },
+  macro(st,d,i){
+    let s=tx(85,22,'宏观：腺细胞分泌',{fs:11,c:'#475569',f:'700'});
+    s+=ell(85,120,52,70,{fill:'#eef6ef',c:C.membrane,sw:1.5});
+    s+=circ(60,100,16,{fill:C.nucleusL,c:'#7c6aa8',sw:1});
+    for(let k=0;k<4;k++) s+=ell(85,90+k*22,20,5,{fill:'#f7e6f3',c:C.golgi,sw:1});
+    s+=tx(85,205,'分泌细胞',{fs:11,c:'#475569'});
+    s+=ar(85,215,85,250,{c:'#dc2626',w:2});
+    for(let k=0;k<5;k++) s+=circ(50+k*18,268,3,{fill:'#dc2626'});
+    s+=tx(85,292,'蛋白分泌到细胞外',{fs:10,c:'#dc2626'});
+    return s;
+  },
+  curve(d){return null;},
+  eqs:[
+    {tag:'路线',t:'核糖体 → 内质网 → 囊泡 → 高尔基体 → 囊泡 → 细胞膜 → 细胞外'},
+    {tag:'能量',t:'全过程由线粒体提供能量（ATP）'},
+    {tag:'穿膜',t:'囊泡运输依赖膜的流动性，蛋白质穿过 0 层生物膜'},
+    {tag:'膜面积',t:'内质网膜面积减小，高尔基体膜先增后减，细胞膜面积增大'}
+  ],
+  predict:{
+    q:'分泌蛋白合成和分泌过程中，依次经过的细胞结构是？',
+    opts:['核糖体→内质网→高尔基体→细胞膜','核糖体→高尔基体→内质网→细胞膜','内质网→核糖体→高尔基体→细胞膜','细胞核→核糖体→内质网→细胞膜'],
+    ans:0,
+    why:'分泌蛋白在<b>核糖体</b>合成，进入<b>内质网</b>初步加工，再由囊泡运至<b>高尔基体</b>再加工，最后由囊泡运到<b>细胞膜</b>胞吐。细胞核只提供mRNA，不是蛋白质经过的结构。'
+  },
+  rules:[
+    {t:'核糖体合成',d:'氨基酸脱水缩合形成多肽链，场所是附着在内质网上的核糖体（分泌蛋白），游离核糖体合成胞内蛋白。'},
+    {t:'内质网初加工',d:'对肽链进行折叠、组装、加糖基团等初步加工，出芽形成囊泡。'},
+    {t:'高尔基体再加工',d:'进一步修饰加工、分类、包装，形成分泌小泡。植物细胞高尔基体还与细胞壁形成有关。'},
+    {t:'胞吐不穿膜',d:'囊泡与细胞膜融合释放内容物，属于胞吐，体现膜的流动性，穿过0层膜。'}
+  ],
+  gk:[
+    {q:'（经典高考题）甲为浆细胞亚显微结构示意图，乙为光合与呼吸关系图。抗体从开始合成到分泌至细胞外依次经过的结构是？',eq:'⑤核糖体 → ⑥内质网 → ③高尔基体 → ④细胞膜；用呼吸抑制剂处理后分泌速率减慢。',tip:'浆细胞（效应B细胞）分泌抗体，抗体本质是蛋白质。'},
+    {q:'用含³H标记亮氨酸的培养液培养胰腺腺泡细胞，放射性依次出现在？',eq:'附着核糖体的内质网 → 高尔基体 → 靠近细胞膜的囊泡 → 细胞外',tip:'同位素标记法追踪分泌蛋白的经典实验。'}
+  ]
+},
+/* ============ 3. 生物膜流动镶嵌模型 ============ */
+membrane:{
+  name:'生物膜流动镶嵌', doseLabel:'温度', doseMin:0, doseMax:100, doseStep:1, doseUnit:' ℃',
+  hint:'拖动滑块改变温度，观察磷脂分子和蛋白质的运动（膜的流动性随温度升高而增强）。',
+  legend:[{c:C.phos,t:'磷脂双分子层'},{c:C.protein,t:'蛋白质'},{c:'#16a34a',t:'糖蛋白(外侧)'},{c:'#eab308',t:'胆固醇'}],
+  phases:[
+    {name:'磷脂双层',sub:'基本支架',d0:0,d1:25},
+    {name:'蛋白质镶嵌',sub:'覆盖/嵌入/贯穿',d0:25,d1:50},
+    {name:'糖蛋白',sub:'细胞识别',d0:50,d1:75},
+    {name:'流动特性',sub:'结构特点',d0:75,d1:100}
+  ],
+  calc(d){
+    const i=doseToPhase(d);
+    const temp=Math.round(d*0.6); // 0~60℃
+    const fluid=temp<10?'几乎静止':temp<25?'流动性较弱':temp<45?'流动性适中':'流动性较强';
+    const desc=[
+      '<b>磷脂双分子层</b>构成膜的基本支架：亲水头部朝外，疏水尾部相对朝内。',
+      '蛋白质分子有的<b>覆盖</b>在磷脂双层表面，有的<b>部分嵌入</b>，有的<b>贯穿</b>整个磷脂双层。',
+      '细胞膜外表面有<b>糖蛋白</b>（糖被），与细胞识别、保护、润滑、信息交流有关；糖蛋白只分布在外侧，是判断膜内外的标志。',
+      '组成膜的磷脂分子和大多数蛋白质分子是<b>可以运动的</b>，因此膜具有一定的流动性（结构特点），这与其选择透过性（功能特点）不同。'
+    ];
+    return {macroTag:fluid,doseText:temp+' ℃',
+      macroText:`温度 ${temp}℃：膜的流动性——${fluid}。温度影响分子运动，进而影响膜的流动性。`,
+      microText:`<b>${['磷脂双层','蛋白质镶嵌','糖蛋白','流动特性'][i]}</b>：${desc[i]}`};
+  },
+  draw(st,d,i,t){
+    const on=k=>k===i;
+    const temp=d*0.6, motion=clamp(temp/60,0,1);
+    let s=tx(300,24,'生物膜的流动镶嵌模型',{fs:14,c:'#166534',f:'700'});
+    s+=tx(300,42,'（糖蛋白只在外侧 → 上方为细胞外，下方为细胞内）',{fs:10.5,c:'#64748b'});
+    // 膜区域
+    s+=rect(40,60,520,280,{fill:'#fbfdfe',c:'#e2e8f0',sw:1});
+    s+=tx(18,205,'细胞外',{a:'end',fs:10,c:'#64748b'});
+    s+=tx(18,225,'细胞内',{a:'end',fs:10,c:'#64748b'});
+    // 磷脂双分子层：两排，头部圆+尾部
+    const xs=[]; for(let x=70;x<=530;x+=22) xs.push(x);
+    const wobble=Math.sin(t*2)*2*motion;
+    xs.forEach(x=>{
+      // 上排（头朝上，尾朝下）
+      s+=circ(x,160,6,{fill:C.phos,c:'#3f7fa6',sw:0.8});
+      s+=path(`M${x-2},166 q-3,10 0,${20} M${x+2},166 q3,10 0,20`,{c:C.phos,sw:1.2});
+      // 下排（头朝下，尾朝上）
+      s+=circ(x,238+wobble,6,{fill:C.phos,c:'#3f7fa6',sw:0.8});
+      s+=path(`M${x-2},232+wobble q-3,-10 0,-20 M${x+2},232+wobble q3,-10 0,-20`,{c:C.phos,sw:1.2});
+    });
+    if(on(0)) s+=halo(300,199,250,52,{c:'#b45309'});
+    // 贯穿蛋白
+    s+=rect(150,150,26,98,{fill:'#e7c9dd',c:C.protein,sw:1.6,r:10});
+    // 镶嵌蛋白（部分嵌入上排）
+    s+=path('M250,150 q0,30 40,30 q40,0 40,-30',{fill:'#e7c9dd',c:C.protein,sw:1.6});
+    // 覆盖蛋白
+    s+=ell(410,150,26,10,{fill:'#e7c9dd',c:C.protein,sw:1.6});
+    if(on(1)){s+=halo(163,199,26,62,{c:'#b45309'});s+=halo(290,166,50,30,{c:'#b45309'});}
+    // 糖蛋白（外侧，上排头部连糖链）
+    s+=circ(480,160,8,{fill:'#bbf0c8',c:'#16a34a',sw:1.4});
+    s+=path('M480,152 q-8,-10 -2,-18 q6,-8 0,-16',{c:'#16a34a',sw:1.6});
+    s+=circ(478,118,2.5,{fill:'#16a34a'});s+=circ(482,132,2.5,{fill:'#16a34a'});
+    if(on(2)) s+=halo(480,145,26,32,{c:'#16a34a'});
+    // 胆固醇（嵌在尾部之间）
+    [110,360,520].forEach(x=>s+=rect(x-3,186,6,26,{fill:'#fde68a',c:'#ca8a04',sw:1,r:2}));
+    // 流动箭头（温度升高时）
+    if(on(3)||motion>0.5){
+      s+=ar(90,199,140,199,{c:'#b45309',w:1.8,hs:6});
+      s+=ar(330,199,280,199,{c:'#b45309',w:1.8,hs:6});
+      s+=tx(300,300,'磷脂分子和大多数蛋白质分子可以运动 → 膜具有一定流动性',{fs:11,c:'#b45309',f:'700'});
+    }
+    // 标注
+    s+=lead(70,160,55,92,'亲水头部',{c:'#3f7fa6',tc:'#0369a1',fs:10});
+    s+=lead(90,195,150,278,'疏水尾部',{c:'#3f7fa6',tc:'#0369a1',fs:10});
+    s+=lead(480,138,520,86,'糖蛋白',{c:'#16a34a',tc:'#166534',fs:10,f:'700'});
+    s+=lead(163,220,110,278,'贯穿蛋白',{c:C.protein,tc:'#9d4a86',fs:10});
+    return s;
+  },
+  macro(st,d,i){
+    let s=tx(85,22,'宏观：膜的流动性',{fs:11,c:'#475569',f:'700'});
+    const temp=d*0.6;
+    // 烧杯
+    s+=path('M30,70 L40,240 L130,240 L140,70',{fill:'#e0f2fe',c:'#7fb2ce',sw:1.5});
+    s+=ln(28,70,142,70,{c:'#7fb2ce',w:2});
+    const n=Math.floor(6+temp/8);
+    for(let k=0;k<n;k++) s+=circ(50+(k*37)%80,100+k*13,2.5,{fill:'#0284c7',c:'none'});
+    s+=tx(85,266,'温度 '+Math.round(temp)+'℃',{fs:11,c:'#b45309',f:'700'});
+    s+=tx(85,286,'分子运动 '+(temp<20?'慢':temp<45?'中':'快'),{fs:11,c:'#475569'});
+    return s;
+  },
+  curve(d){
+    // 流动性随温度升高而升高（S形）
+    const pts=[]; for(let x=0;x<=1;x+=0.02){pts.push([x, smooth01(x)]);} return pts;
+  },
+  curvePoint(d){const x=clamp(d/100,0,1);return [x,smooth01(x)];},
+  curveColor:'#15803d',
+  eqs:[
+    {tag:'支架',t:'磷脂双分子层构成膜的基本支架（亲水头朝外，疏水尾朝内）'},
+    {tag:'蛋白',t:'蛋白质覆盖、镶嵌或贯穿磷脂双层'},
+    {tag:'结构特点',t:'一定的流动性（磷脂和大多数蛋白质可运动）'},
+    {tag:'功能特点',t:'选择透过性'},
+    {tag:'糖蛋白',t:'只在外侧，与细胞识别有关，可判断膜内外'}
+  ],
+  predict:{
+    q:'下列关于生物膜结构的叙述，正确的是？',
+    opts:['糖蛋白分布在膜的内外两侧','磷脂分子的亲水头部相对排列','膜的结构特点是选择透过性','细胞膜外表面有糖蛋白，与细胞识别有关'],
+    ans:3,
+    why:'糖蛋白<b>只分布在细胞膜外侧</b>；磷脂分子<b>疏水尾部</b>相对排列、亲水头部朝外；膜的结构特点是<b>流动性</b>，功能特点才是选择透过性。'
+  },
+  rules:[
+    {t:'流动镶嵌模型',d:'磷脂双分子层构成基本支架，蛋白质分子以不同方式镶嵌其中，磷脂和大多数蛋白质可以运动。'},
+    {t:'糖蛋白定位',d:'糖蛋白（糖被）只位于细胞膜外表面，是判断膜内外的可靠标志，与识别、保护、润滑、信息交流有关。'},
+    {t:'流动性 vs 选择透过性',d:'流动性是结构特点，选择透过性是功能特点，二者不可混淆。'},
+    {t:'流动性实例',d:'胞吞、胞吐、变形虫运动、细胞融合、质壁分离复原都依赖膜的流动性。'}
+  ],
+  gk:[
+    {q:'（福建卷）细胞的膜蛋白具有物质运输、信息传递、免疫识别等重要功能。下列图中，能正确示意不同细胞的膜蛋白及其相应功能的是？',tip:'考查膜蛋白的种类与功能对应：载体蛋白运输、受体蛋白接受信息、糖蛋白识别。'},
+    {q:'（2020·全国卷Ⅲ）细胞内tRNA反密码子含稀有碱基I，与mRNA密码子配对示意图。',tip:'结构模式图类，需从图中获取信息并结合教材知识判断。'}
+  ]
+},
+/* ============ 4. 跨膜运输三方式 ============ */
+transport:{
+  name:'跨膜运输三方式', doseLabel:'物质类型', doseMin:0, doseMax:100, doseStep:1, doseUnit:'',
+  hint:'拖动滑块切换运输方式：自由扩散 → 协助扩散 → 主动运输，对比是否需要载体和能量。',
+  legend:[{c:C.phos,t:'磷脂双层'},{c:C.protein,t:'载体/通道蛋白'},{c:C.atp,t:'ATP'},{c:'#dc2626',t:'被运输物质'}],
+  phases:[
+    {name:'自由扩散',sub:'无需载体·不耗能',d0:0,d1:34},
+    {name:'协助扩散',sub:'需载体·不耗能',d0:34,d1:67},
+    {name:'主动运输',sub:'需载体·耗能',d0:67,d1:100}
+  ],
+  calc(d){
+    const i=doseToPhase(d);
+    const info=[
+      {tag:'自由扩散',sub:'高浓度→低浓度',desc:'物质直接穿过磷脂双分子层，<b>不需要载体、不消耗能量</b>。如水、O₂、CO₂、甘油、乙醇、苯等。'},
+      {tag:'协助扩散',sub:'高浓度→低浓度',desc:'物质借助<b>载体蛋白或通道蛋白</b>顺浓度梯度运输，<b>不消耗能量</b>。如红细胞吸收葡萄糖、水通过水通道蛋白。'},
+      {tag:'主动运输',sub:'低浓度→高浓度',desc:'物质在<b>载体蛋白</b>协助下<b>逆浓度梯度</b>运输，<b>消耗ATP</b>。如小肠吸收葡萄糖/氨基酸、植物吸收矿质离子、Na⁺-K⁺泵。'}
+    ][i];
+    return {macroTag:info.tag,doseText:info.tag,
+      macroText:`物质跨膜运输方式：<b>${info.tag}</b>（${info.sub}）。${i===2?'逆浓度梯度，需要消耗能量。':'顺浓度梯度，不消耗能量。'}`,
+      microText:`<b>${info.tag}</b>：${info.desc}`};
+  },
+  draw(st,d,i,t){
+    let s=tx(300,24,'物质跨膜运输的三种方式',{fs:14,c:'#166534',f:'700'});
+    // 膜（磷脂双层）
+    const top=200, bot=238;
+    s+=rect(30,60,540,340,{fill:'#fbfdfe',c:'#e2e8f0',sw:1});
+    s+=tx(300,78,'细胞外（物质浓度高）',{fs:11,c:'#0369a1'});
+    s+=tx(300,320,'细胞内（物质浓度低）',{fs:11,c:'#0369a1'});
+    for(let x=60;x<=540;x+=20){
+      s+=circ(x,top,5,{fill:C.phos,c:'#3f7fa6',sw:0.7});
+      s+=path(`M${x-2},${top+5} q-3,9 0,${16} M${x+2},${top+5} q3,9 0,16`,{c:C.phos,sw:1});
+      s+=circ(x,bot,5,{fill:C.phos,c:'#3f7fa6',sw:0.7});
+      s+=path(`M${x-2},${bot-5} q-3,-9 0,-16 M${x+2},${bot-5} q3,-9 0,-16`,{c:C.phos,sw:1});
+    }
+    // 浓度梯度示意（外多内少）
+    for(let k=0;k<16;k++) s+=circ(70+k*30,120+((k%3)*8),2.6,{fill:'#dc2626',c:'none'});
+    for(let k=0;k<5;k++) s+=circ(80+k*40,286,2.6,{fill:'#dc2626',c:'none'});
+    const anim=(t*40)%80;
+    if(i===0){
+      // 自由扩散：直接穿过磷脂层
+      s+=ar(300,110,300,290,{c:'#dc2626',w:2.6,hs:9});
+      s+=circ(300,130+anim,5,{fill:'#dc2626',c:'#991b1b',sw:1});
+      s+=pill(300,352,320,'自由扩散：顺浓度梯度，不需载体，不耗能',{bg:'#fef2f2',c:'#dc2626',fs:11});
+      s+=tx(300,96,'例：水、O₂、CO₂、甘油、乙醇、苯',{fs:10.5,c:'#475569'});
+    } else if(i===1){
+      // 协助扩散：载体蛋白
+      s+=rect(280,192,40,54,{fill:'#e7c9dd',c:C.protein,sw:1.8,r:12});
+      s+=path('M288,210 q12,-8 24,0',{c:'#9d4a86',sw:1.4});
+      s+=ar(300,110,300,186,{c:'#dc2626',w:2.4,hs:8});
+      s+=ar(300,252,300,290,{c:'#dc2626',w:2.4,hs:8});
+      s+=circ(300,120+anim*0.7,5,{fill:'#dc2626',c:'#991b1b',sw:1});
+      s+=pill(300,352,320,'协助扩散：顺浓度梯度，需载体/通道，不耗能',{bg:'#fdf4fb',c:'#9d4a86',fs:11});
+      s+=tx(300,96,'例：红细胞吸收葡萄糖、水经水通道蛋白',{fs:10.5,c:'#475569'});
+    } else {
+      // 主动运输：载体 + ATP，逆浓度（外低内高示意）
+      // 把外侧画稀、内侧画密以体现逆浓度
+      s+=rect(280,192,40,54,{fill:'#e7c9dd',c:C.protein,sw:1.8,r:12});
+      s+=ar(300,290,300,110,{c:'#dc2626',w:2.6,hs:9}); // 箭头向上：内→外，逆浓度
+      s+=circ(300,286-anim*0.7,5,{fill:'#dc2626',c:'#991b1b',sw:1});
+      // ATP
+      s+=pill(430,270,70,'ATP → ADP+Pi',{bg:'#fffbeb',c:C.atp,fs:10});
+      s+=ar(420,222,360,222,{c:C.atp,w:1.8,hs:7});
+      s+=pill(300,352,320,'主动运输：逆浓度梯度，需载体，消耗ATP',{bg:'#fffbeb',c:C.atp,fs:11});
+      s+=tx(300,96,'例：小肠吸收葡萄糖、植物吸收矿质离子、Na⁺-K⁺泵',{fs:10.5,c:'#475569'});
+      s+=tx(150,120,'外侧低',{fs:10,c:'#0369a1'});
+      s+=tx(150,286,'内侧高',{fs:10,c:'#0369a1'});
+    }
+    return s;
+  },
+  macro(st,d,i){
+    let s=tx(85,22,'宏观：小肠吸收',{fs:11,c:'#475569',f:'700'});
+    // 小肠绒毛示意
+    for(let k=0;k<3;k++) s+=ell(45+k*40,140,18,54,{fill:'#fecaca',c:'#dc2626',sw:1});
+    s+=tx(85,215,'小肠绒毛上皮',{fs:10,c:'#475569'});
+    s+=ar(85,230,85,265,{c:i===2?'#d97706':'#dc2626',w:2});
+    const label=['自由扩散 O₂/CO₂','协助扩散 葡萄糖','主动运输 矿质离子'][i];
+    s+=tx(85,285,label,{fs:10,c:i===2?'#b45309':'#dc2626',f:'700'});
+    return s;
+  },
+  curve(d){return null;},
+  eqs:[
+    {tag:'自由扩散',t:'高浓度→低浓度，不需载体，不耗能（水、气体、脂溶性物质）'},
+    {tag:'协助扩散',t:'高浓度→低浓度，需载体/通道，不耗能（红细胞吸收葡萄糖）'},
+    {tag:'主动运输',t:'低浓度→高浓度，需载体，耗能（小肠吸收葡萄糖、矿质离子）'},
+    {tag:'胞吞胞吐',t:'大分子物质进出细胞，依赖膜的流动性，耗能，穿过0层膜'}
+  ],
+  predict:{
+    q:'小肠绒毛上皮细胞吸收葡萄糖的方式是？',
+    opts:['自由扩散','协助扩散','主动运输','胞吞'],
+    ans:2,
+    why:'小肠吸收葡萄糖是<b>逆浓度梯度</b>进行的，需要载体蛋白并消耗能量，属于<b>主动运输</b>。而葡萄糖进入红细胞才是协助扩散。'
+  },
+  rules:[
+    {t:'看浓度梯度',d:'顺浓度梯度（高→低）→ 被动运输（自由扩散或协助扩散）；逆浓度梯度（低→高）→ 主动运输。'},
+    {t:'看是否需载体',d:'自由扩散不需载体；协助扩散和主动运输都需载体蛋白。'},
+    {t:'看是否耗能',d:'只有主动运输消耗ATP；被动运输不耗能。'},
+    {t:'易混点',d:'葡萄糖进入红细胞是协助扩散，进入小肠上皮细胞是主动运输；水进出细胞主要是自由扩散，也可经水通道蛋白（协助扩散）。'}
+  ],
+  gk:[
+    {q:'（2021·重庆巴蜀中学月考）丙酮酸进入线粒体：孔蛋白协助丙酮酸顺浓度梯度自由通过外膜；在H⁺协助下丙酮酸逆浓度梯度通过内膜进入基质，该过程不消耗ATP。',tip:'情境新颖，需判断跨膜方式：顺浓度不需能量为协助扩散，逆浓度但由H⁺浓度梯度驱动（协同运输）。'},
+    {q:'比较三种运输方式的图像题：横轴为物质浓度，纵轴为运输速率。',eq:'自由扩散：直线；协助扩散/主动运输：饱和曲线（受载体数量限制）。',tip:'协助扩散与主动运输的曲线都有平台期，原因是载体蛋白数量有限。'}
+  ]
+},
+/* ============ 5. 酶特性与曲线 ============ */
+enzyme:{
+  name:'酶特性与曲线', doseLabel:'温度', doseMin:0, doseMax:100, doseStep:1, doseUnit:' ℃',
+  hint:'拖动滑块改变温度（0~100℃），观察酶的活性变化和底物结合情况。',
+  legend:[{c:C.protein,t:'酶'},{c:'#16a34a',t:'底物'},{c:'#f59e0b',t:'产物'},{c:C.hot,t:'高温变性'}],
+  phases:[
+    {name:'低温抑制',sub:'活性低·可恢复',d0:0,d1:20},
+    {name:'温度回升',sub:'活性上升',d0:20,d1:40},
+    {name:'最适温度',sub:'活性最高',d0:40,d1:60},
+    {name:'高温变性',sub:'活性下降',d0:60,d1:80},
+    {name:'彻底失活',sub:'不可逆',d0:80,d1:100}
+  ],
+  calc(d){
+    const i=doseToPhase(d), temp=Math.round(d);
+    // 活性曲线：最适约50℃（pH另说）
+    const act=Math.max(0,1-Math.pow((d-50)/50,2));
+    const tag=['低温抑制','温度回升','最适温度','高温变性','彻底失活'][i];
+    const desc=[
+      '低温使酶活性<b>降低</b>，但酶的空间结构未被破坏，温度升高后活性<b>可以恢复</b>。',
+      '随温度升高，分子运动加快，酶活性逐渐<b>升高</b>。',
+      '此温度附近酶活性<b>最高</b>，称为该酶的<b>最适温度</b>。',
+      '超过最适温度，酶的空间结构开始被破坏，活性<b>下降</b>。',
+      '高温使酶的<b>空间结构遭到破坏而变性失活</b>，且<b>不可逆</b>（降温不能恢复）。'
+    ];
+    return {macroTag:tag,doseText:temp+' ℃',
+      macroText:`温度 ${temp}℃：酶活性约为 ${Math.round(act*100)}%。${i<=1?'低温抑制可恢复。':i===2?'处于最适温度，反应最快。':'高温使酶变性，活性下降且不可逆。'}`,
+      microText:`<b>${tag}</b>：${desc[i]}`};
+  },
+  draw(st,d,i,t){
+    const on=k=>k===i, temp=Math.round(d), act=Math.max(0,1-Math.pow((d-50)/50,2));
+    let s=tx(300,24,"酶活性与温度的关系（钟形曲线）",{fs:14,c:'#166534',f:'700'});
+    // 左侧：锁钥模型
+    s+=tx(150,52,'酶与底物结合（锁钥模型）',{fs:11,c:'#475569',f:'700'});
+    // 酶（有活性中心的形状）
+    const ex=150,ey=140;
+    s+=path(`M${ex-50},${ey-40} q-20,40 0,80 q50,30 100,0 q20,-40 0,-80 q-50,-30 -100,0 Z`,
+      {fill:'#e7c9dd',c:C.protein,sw:2});
+    // 活性中心缺口
+    s+=path(`M${ex-14},${ey-30} q14,26 28,0`,{fill:C.bg,c:C.protein,sw:1.6});
+    s+=tx(ex,ey+58,'酶',{fs:12,c:'#9d4a86',f:'700'});
+    // 高温变形：活性中心变形
+    if(i>=3){
+      s+=path(`M${ex-14},${ey-30} q6,10 28,4`,{fill:C.bg,c:C.hot,sw:2});
+      s+=tx(ex,ey+80,'活性中心变形 → 底物无法结合',{fs:10,c:C.hot,f:'700'});
+    }
+    // 底物（凑近活性中心）
+    if(i<3){
+      const sx=ex+Math.sin(t*2)*3;
+      s+=path(`M${sx-12},${ey-52} l24,0 l-4,14 l-16,0 Z`,{fill:'#bbf0c8',c:'#16a34a',sw:1.6});
+      s+=tx(sx,ey-64,'底物',{fs:9,c:'#166534'});
+    }
+    // 产物（最适温度时释放）
+    if(i===2){
+      s+=path(`M${ex-30},${ey+20} l14,0 l-2,10 l-10,0 Z`,{fill:'#fde68a',c:'#f59e0b',sw:1});
+      s+=path(`M${ex+20},${ey+20} l14,0 l-2,10 l-10,0 Z`,{fill:'#fde68a',c:'#f59e0b',sw:1});
+      s+=tx(ex,ey+96,'产物释放',{fs:10,c:'#f59e0b',f:'700'});
+    }
+    // 右侧：钟形曲线
+    const X0=300,Y0=290,W=260,H=170;
+    s+=tx(430,52,'酶活性随温度变化',{fs:11,c:'#475569',f:'700'});
+    s+=axes(X0,Y0,W,H,'温度/℃','酶活性');
+    // 钟形曲线（倒U：活性越高越靠上，顶点在Y0-H）
+    const pts=[]; for(let x=0;x<=1;x+=0.02){const g=Math.max(0,1-Math.pow((x-0.5)/0.5,2));pts.push([X0+x*W,Y0-g*H]);}
+    s+=path('M'+pts.map(p=>p[0]+','+p[1]).join(' L'),{c:'#15803d',sw:2.4});
+    // 最适温度点（曲线最高点）
+    s+=circ(X0+0.5*W,Y0-H,4,{fill:'#15803d'});
+    s+=lead(X0+0.5*W,Y0-H,X0+0.5*W-30,Y0-H-16,'最适温度',{c:'#15803d',tc:'#166534',fs:10,f:'700'});
+    // 当前温度点
+    const cx=X0+(d/100)*W, cy=Y0-act*H;
+    s+=ln(cx,Y0,cx,cy,{c:C.hot,w:1,dash:'4 3'});
+    s+=circ(cx,cy,5,{fill:C.hot,c:'#fff',sw:1.5});
+    s+=tx(cx,cy-12,temp+'℃',{fs:10,c:C.hot,f:'700'});
+    // 低温/高温区域标注
+    s+=tx(X0+20,Y0+H+16,'低温抑制(可恢复)',{fs:9,c:'#0369a1'});
+    s+=tx(X0+W-10,Y0+H+16,'高温变性(不可逆)',{fs:9,c:C.hot,a:'end'});
+    return s;
+  },
+  macro(st,d,i){
+    let s=tx(85,22,'宏观：反应现象',{fs:11,c:'#475569',f:'700'});
+    // 试管
+    s+=path('M55,70 L55,220 q0,20 30,20 q30,0 30,-20 L115,70',{fill:'#fef9c3',c:'#94a3b8',sw:1.5});
+    s+=path('M55,150 L115,150',{c:'#94a3b8',sw:1});
+    const bubbles=i===2?9:i===1?4:i===3?2:0;
+    for(let k=0;k<bubbles;k++) s+=circ(68+k*5,190-k*6,2.5,{fill:'#fff',c:'#94a3b8',sw:0.6});
+    s+=tx(85,258,'气泡（产物）',{fs:10,c:'#475569'});
+    const t=['低温：少','回升：中','最适：多','变性：少','失活：无'][i];
+    s+=tx(85,280,t,{fs:11,c:i===2?'#15803d':C.hot,f:'700'});
+    return s;
+  },
+  curve(d){const pts=[];for(let x=0;x<=1;x+=0.02)pts.push([x,Math.max(0,1-Math.pow((x-0.5)/0.5,2))]);return pts;},
+  curvePoint(d){return [clamp(d/100,0,1),Math.max(0,1-Math.pow((d-50)/50,2))];},
+  curveColor:'#15803d',
+  eqs:[
+    {tag:'本质',t:'酶是活细胞产生的具有催化作用的有机物，绝大多数是蛋白质，少数是RNA'},
+    {tag:'机理',t:'降低化学反应的活化能'},
+    {tag:'特性',t:'高效性、专一性、作用条件较温和（最适温度、最适pH）'},
+    {tag:'低温',t:'抑制活性，空间结构不变，升温可恢复'},
+    {tag:'高温/过酸/过碱',t:'破坏空间结构，酶变性失活，不可逆'}
+  ],
+  predict:{
+    q:'关于温度对酶活性影响的叙述，正确的是？',
+    opts:['低温使酶变性失活','高温使酶失活后降温可恢复','酶在最适温度下活性最高，高温会破坏其空间结构','酶活性随温度升高一直升高'],
+    ans:2,
+    why:'<b>低温</b>只抑制活性、不破坏结构，升温可恢复；<b>高温</b>破坏空间结构使酶变性失活，<b>不可逆</b>；酶活性呈钟形曲线，超过最适温度后下降。'
+  },
+  rules:[
+    {t:'作用机理',d:'酶通过降低化学反应的活化能来提高反应速率，本身在反应前后性质和数量不变。'},
+    {t:'专一性',d:'每一种酶只能催化一种或一类化学反应（锁钥模型）：酶的活性中心与底物结构互补。'},
+    {t:'温度影响',d:'低温抑制（可恢复），高温变性（不可逆）；存在最适温度。'},
+    {t:'pH影响',d:'过酸、过碱都会使酶变性失活；胃蛋白酶最适pH约1.5，胰蛋白酶约8，唾液淀粉酶约7。'}
+  ],
+  gk:[
+    {q:'（经典高考题）温度对酶活性影响的曲线题：将酶从低温逐渐升温，再从高温降温，活性变化是否对称？',eq:'不对称：升温段沿钟形曲线上升后下降；高温变性后降温，活性不能恢复。',tip:'关键区分低温抑制（可逆）与高温变性（不可逆）。'},
+    {q:'探究温度对淀粉酶活性的实验，为何不宜用斐林试剂检测？',tip:'斐林试剂检测还原糖需要水浴加热，会改变实验设定的温度，干扰结果。宜用碘液检测淀粉剩余量。'}
+  ]
+},
+/* ============ 6. 光合作用过程图 ============ */
+photo:{
+  name:'光合作用过程图', doseLabel:'光照强度', doseMin:0, doseMax:100, doseStep:1, doseUnit:'',
+  hint:'拖动滑块改变光照强度，看光反应与暗反应如何配合；注意物质和能量的流向。',
+  legend:[{c:'#0ea5e9',t:'H₂O/O₂'},{c:'#16a34a',t:'CO₂/糖'},{c:C.atp,t:'ATP/[H]'},{c:'#eab308',t:'光能'}],
+  phases:[
+    {name:'光反应',sub:'类囊体薄膜',d0:0,d1:25},
+    {name:'水的光解',sub:'放O₂·产[H]',d0:25,d1:50},
+    {name:'ATP合成',sub:'光能→化学能',d0:50,d1:75},
+    {name:'暗反应',sub:'叶绿体基质',d0:75,d1:100}
+  ],
+  calc(d){
+    const i=doseToPhase(d);
+    const rate=smooth01(d/100);
+    const tag=['光反应','水的光解','ATP合成','暗反应'][i];
+    const desc=[
+      '光反应在<b>类囊体薄膜</b>上进行，需要光、色素和酶。光合色素吸收光能。',
+      '水在光下分解：<b>2H₂O → 4[H] + O₂</b>，氧气释放到外界，[H]（NADPH）进入暗反应。',
+      '光能转化为电能再转化为活跃化学能：<b>ADP + Pi + 能量 → ATP</b>，ATP进入暗反应。',
+      '暗反应在<b>叶绿体基质</b>中进行：CO₂的固定（CO₂+C₅→2C₃）和C₃的还原（需ATP和[H]），最终生成糖类。'
+    ];
+    return {macroTag:tag,doseText:'光强 '+Math.round(rate*100)+'%',
+      macroText:`光照强度 ${Math.round(rate*100)}%：光合速率随之变化。光合作用分为光反应和暗反应两个阶段。`,
+      microText:`<b>${tag}</b>：${desc[i]}`};
+  },
+  draw(st,d,i,t){
+    const on=k=>k===i, rate=smooth01(d/100);
+    let s=tx(300,24,'光合作用过程图解（光反应 + 暗反应）',{fs:14,c:'#166534',f:'700'});
+    // 叶绿体双层膜轮廓
+    s+=ell(300,200,268,150,{fill:'#f2faf0',c:C.chloro,sw:2.2});
+    s+=ell(300,200,261,143,{fill:'none',c:C.chloro,sw:1});
+    // 基粒（类囊体堆叠）—— 左侧
+    let gx=150;
+    for(let st2=0;st2<3;st2++){
+      for(let k=0;k<5;k++) s+=rect(gx,95+st2*0+k*8,54,6,{fill:'#4a9e4a',c:'#2f7a2f',sw:0.8,r:2});
+      gx+=0;
+    }
+    // 画3摞基粒
+    const stacks=[{x:120,y:120},{x:120,y:210},{x:120,y:288}];
+    // 覆盖掉上面误画的
+    // 重新组织：清除上面的绘制
+    // —— 用更规范的方式重画基粒
+    s=s.replace(/<rect x="150"[^>]*>|<rect x="150"[^>]*\/>/g,'');
+    stacks.forEach((stk,k)=>{
+      for(let r=0;r<5;r++) s+=ell(stk.x+30,stk.y+r*9,30,4,{
+        fill:(on(0)||on(1)||on(2))?'#4a9e4a':'#7cc07c',c:'#2f7a2f',sw:0.9});
+    });
+    // 基质片层连接
+    s+=ln(150,155,150,215,{c:'#2f7a2f',w:2,dash:'4 3'});
+    s+=ln(150,155,150,284,{c:'#2f7a2f',w:2,dash:'4 3'});
+    s+=tx(120,330,'基粒(类囊体)',{fs:10,c:'#166534',f:'700'});
+    if(on(0)||on(1)||on(2)) s+=halo(150,200,60,110,{c:'#b45309'});
+    // 光能箭头
+    s+=ar(150,50,150,108,{c:'#eab308',w:3,hs:10});
+    s+=tx(150,42,'光能',{fs:12,c:'#ca8a04',f:'700'});
+    // 水→氧气（水的光解）
+    s+=tx(60,96,'H₂O',{fs:12,c:'#0369a1',f:'700'});
+    s+=ar(90,100,130,128,{c:'#0ea5e9',w:2,hs:7});
+    s+=tx(60,72,'2H₂O → 4[H]+O₂',{fs:9.5,c:'#0369a1'});
+    s+=ar(150,120,90,150,{c:'#0ea5e9',w:2,hs:7});
+    s+=tx(48,160,'O₂↑',{fs:12,c:'#0284c7',f:'700'});
+    if(on(1)) s+=halo(110,135,40,26,{c:'#b45309'});
+    // [H] 和 ATP 从类囊体到基质
+    s+=ar(178,180,300,180,{c:C.atp,w:2.4,hs:8});
+    s+=pill(240,168,56,'[H]',{bg:'#e0f2fe',c:'#0284c7',fs:10});
+    s+=ar(178,220,300,220,{c:C.atp,w:2.4,hs:8});
+    s+=pill(240,208,56,'ATP',{bg:'#fffbeb',c:C.atp,fs:10});
+    if(on(2)){s+=halo(240,180,30,40,{c:'#b45309'});}
+    s+=tx(240,250,'ADP+Pi ←',{fs:9,c:'#b45309'});
+    // 暗反应区域（基质）
+    s+=tx(400,90,'暗反应（叶绿体基质）',{fs:11,c:'#166534',f:'700'});
+    if(on(3)) s+=halo(420,210,110,110,{c:'#b45309'});
+    // CO2进入
+    s+=tx(470,50,'CO₂',{fs:12,c:'#16a34a',f:'700'});
+    s+=ar(470,60,440,110,{c:'#16a34a',w:2.2,hs:7});
+    // 卡尔文循环
+    s+=circ(430,200,44,{fill:'#e8f5e9',c:'#16a34a',sw:1.6,dash:'5 4'});
+    s+=tx(430,178,'C₅',{fs:11,c:'#166534',f:'700'});
+    s+=tx(430,208,'CO₂固定',{fs:9.5,c:'#166534'});
+    s+=tx(430,228,'2C₃',{fs:11,c:'#166534',f:'700'});
+    s+=car('M474,200 A44,44 0 1,1 430,156',{c:'#16a34a',w:2});
+    s+=tx(430,264,'C₃还原 → (CH₂O)',{fs:10.5,c:'#15803d',f:'700'});
+    s+=tx(430,286,'糖类',{fs:12,c:'#15803d',f:'700'});
+    s+=ar(430,296,430,330,{c:'#16a34a',w:2.4,hs:8});
+    // 阶段说明
+    const note=['光反应：需要光、色素、酶','水的光解：产生O₂和[H]','光合磷酸化：合成ATP','暗反应：CO₂固定 + C₃还原'][i];
+    s+=pill(300,372,340,note,{bg:'#fff7ed',c:C.arrow,fs:11});
+    return s;
+  },
+  macro(st,d,i){
+    let s=tx(85,22,'宏观：叶片',{fs:11,c:'#475569',f:'700'});
+    // 叶片
+    s+=path('M30,180 Q85,80 140,180 Q85,230 30,180 Z',{fill:'#bbf0c8',c:'#16a34a',sw:1.5});
+    s+=ln(85,180,85,110,{c:'#16a34a',w:1.5});
+    s+=tx(85,250,'叶片',{fs:11,c:'#166534'});
+    const rate=smooth01(d/100);
+    s+=ar(85,100,85,60,{c:'#eab308',w:2});
+    s+=tx(85,48,'光照',{fs:10,c:'#ca8a04',f:'700'});
+    s+=ar(30,160,10,140,{c:'#16a34a',w:1.6});
+    s+=tx(18,130,'CO₂',{fs:9,c:'#16a34a',a:'end'});
+    s+=ar(140,160,160,140,{c:'#0ea5e9',w:1.6});
+    s+=tx(152,130,'O₂',{fs:9,c:'#0284c7'});
+    s+=tx(85,278,'光合速率 '+Math.round(rate*100)+'%',{fs:10,c:'#b45309',f:'700'});
+    return s;
+  },
+  curve(d){const pts=[];for(let x=0;x<=1;x+=0.02)pts.push([x,smooth01(x)]);return pts;},
+  curvePoint(d){return [clamp(d/100,0,1),smooth01(d/100)];},
+  curveColor:'#16a34a',
+  eqs:[
+    {tag:'总反应',t:'CO₂ + H₂O —光能/叶绿体→ (CH₂O) + O₂'},
+    {tag:'光反应',t:'2H₂O → 4[H]+O₂；ADP+Pi+能量 → ATP（类囊体薄膜）'},
+    {tag:'暗反应',t:'CO₂+C₅→2C₃（固定）；2C₃→(CH₂O)+C₅（还原，需ATP和[H]）'},
+    {tag:'能量转化',t:'光能 → ATP中活跃化学能 → 有机物中稳定化学能'},
+    {tag:'联系',t:'光反应为暗反应提供ATP和[H]；暗反应为光反应提供ADP、Pi、NADP⁺'}
+  ],
+  predict:{
+    q:'光合作用中，CO₂的固定发生在？',
+    opts:['类囊体薄膜上','叶绿体基质中','线粒体内膜上','细胞质基质中'],
+    ans:1,
+    why:'CO₂的固定属于<b>暗反应</b>，发生在<b>叶绿体基质</b>中。类囊体薄膜是光反应场所；线粒体内膜是有氧呼吸第三阶段场所。'
+  },
+  rules:[
+    {t:'两阶段场所',d:'光反应在类囊体薄膜（需光、色素、酶），暗反应在叶绿体基质（不需光，需多种酶）。'},
+    {t:'物质流向',d:'光反应产生的[H]和ATP供暗反应利用；暗反应产生的ADP、Pi、NADP⁺返回光反应。'},
+    {t:'C3与C5变化',d:'CO₂突然减少→C₃减少、C₅增多、ATP/[H]增多；光照突然减弱→C₃增多、C₅减少、ATP/[H]减少。这是高频考点。'},
+    {t:'光合与呼吸',d:'光反应产生的ATP只用于暗反应，不用于其他生命活动；其他生命活动所需ATP来自细胞呼吸。'}
+  ],
+  gk:[
+    {q:'（高考经典）光合作用与呼吸作用综合图：图中1、2表示光合作用过程，3、4、5表示呼吸作用过程。',eq:'1=光反应，2=暗反应，3=有氧呼吸第一阶段，4=第二阶段，5=第三阶段。',tip:'综合图常考：[H]的来源去路、H₂O能否相互利用、场所、ATP用途。'},
+    {q:'（2008·山东）叶绿体中色素蛋白等成分在膜上的分布示意图。',eq:'发生的能量转换：光能→电能→化学能；光反应产生的ATP只用于暗反应。',tip:'色素位于类囊体薄膜，不是叶绿体内膜。'}
+  ]
+},
+/* ============ 7. 有氧呼吸三阶段 ============ */
+respire:{
+  name:'有氧呼吸三阶段', doseLabel:'反应进程', doseMin:0, doseMax:100, doseStep:1, doseUnit:'',
+  hint:'拖动滑块追踪有氧呼吸三个阶段，注意每一阶段的场所、物质变化和能量多少。',
+  legend:[{c:'#dc2626',t:'葡萄糖/丙酮酸'},{c:'#0ea5e9',t:'[H]'},{c:'#16a34a',t:'CO₂'},{c:C.atp,t:'ATP'}],
+  phases:[
+    {name:'第一阶段',sub:'细胞质基质',d0:0,d1:34},
+    {name:'第二阶段',sub:'线粒体基质',d0:34,d1:67},
+    {name:'第三阶段',sub:'线粒体内膜',d0:67,d1:100}
+  ],
+  calc(d){
+    const i=doseToPhase(d);
+    const info=[
+      {tag:'第一阶段',desc:'<b>细胞质基质</b>中：1分子葡萄糖分解为2分子丙酮酸，产生少量[H]，释放<b>少量能量</b>（2 ATP）。'},
+      {tag:'第二阶段',desc:'<b>线粒体基质</b>中：丙酮酸与水彻底分解为CO₂，产生大量[H]，释放<b>少量能量</b>（2 ATP）。'},
+      {tag:'第三阶段',desc:'<b>线粒体内膜</b>上：前两阶段的[H]与O₂结合生成水，释放<b>大量能量</b>（34 ATP）。'}
+    ][i];
+    const atp=[2,2,34][i];
+    return {macroTag:info.tag,doseText:`第${['一','二','三'][i]}阶段`,
+      macroText:`有氧呼吸${info.tag}：产生ATP ${atp} 个。${i===2?'此阶段释放能量最多。':'释放少量能量。'}`,
+      microText:`<b>${info.tag}</b>：${info.desc}`};
+  },
+  draw(st,d,i,t){
+    const on=k=>k===i;
+    let s=tx(300,24,'有氧呼吸过程图解（三个阶段）',{fs:14,c:'#166534',f:'700'});
+    // 细胞质基质区域
+    s+=rect(30,60,190,300,{fill:'#f8fafc',c:'#cbd5e1',sw:1.5,r:10});
+    s+=tx(125,84,'细胞质基质',{fs:12,c:'#475569',f:'700'});
+    // 线粒体
+    s+=ell(430,210,150,130,{fill:'#fff4ea',c:C.mito,sw:2.2});
+    s+=ell(430,210,143,123,{fill:'none',c:C.mito,sw:1});
+    // 线粒体基质（内膜内）
+    s+=ell(430,210,120,100,{fill:'#ffeedd',c:'none'});
+    s+=tx(430,110,'线粒体基质',{fs:11,c:'#9a3412',f:'700'});
+    s+=tx(430,320,'线粒体内膜',{fs:11,c:'#9a3412',f:'700'});
+    // 嵴
+    [370,410,450,490].forEach(x=>s+=path(`M${x},130 q14,80 0,160`,{c:C.mito,sw:1.4}));
+    // ===== 第一阶段 =====
+    s+=rect(60,130,26,26,{fill:'#fecaca',c:'#dc2626',sw:1.4,r:4});
+    s+=tx(73,147,'C₆',{fs:9,c:'#991b1b',f:'700'});
+    s+=tx(73,172,'葡萄糖',{fs:9,c:'#991b1b'});
+    s+=ar(95,143,140,143,{c:'#dc2626',w:2,hs:7});
+    if(on(0)) s+=halo(115,150,70,90,{c:'#b45309'});
+    s+=rect(140,132,24,22,{fill:'#fecaca',c:'#dc2626',sw:1.4,r:4});
+    s+=tx(152,147,'2丙酮酸',{fs:8.5,c:'#991b1b'});
+    s+=tx(152,172,'2C₃H₄O₃',{fs:8.5,c:'#991b1b'});
+    s+=tx(90,230,'4[H]（少量）',{fs:10,c:'#0284c7',f:'700'});
+    s+=pill(125,270,90,'少量能量 2ATP',{bg:'#fffbeb',c:C.atp,fs:10});
+    // ===== 第二阶段：丙酮酸进入线粒体基质 =====
+    s+=ar(164,143,330,143,{c:'#dc2626',w:2,hs:7});
+    s+=tx(210,132,'丙酮酸进入线粒体',{fs:9.5,c:'#991b1b'});
+    if(on(1)) s+=halo(430,200,100,90,{c:'#b45309'});
+    s+=tx(430,160,'2丙酮酸 + 6H₂O',{fs:10.5,c:'#991b1b',f:'700'});
+    s+=ar(430,170,430,200,{c:'#dc2626',w:1.8,hs:6});
+    s+=tx(430,225,'6CO₂ + 20[H]',{fs:10.5,c:'#166534',f:'700'});
+    s+=ar(430,236,380,280,{c:'#16a34a',w:1.8,hs:6});
+    s+=tx(360,300,'6CO₂↑',{fs:10,c:'#16a34a',f:'700'});
+    s+=pill(480,270,90,'少量能量 2ATP',{bg:'#fffbeb',c:C.atp,fs:10});
+    // ===== 第三阶段：[H]+O₂→H₂O，线粒体内膜 =====
+    s+=tx(430,340,'24[H] + 6O₂ → 12H₂O',{fs:10.5,c:'#0284c7',f:'700'});
+    if(on(2)) s+=halo(430,330,120,30,{c:'#b45309'});
+    s+=tx(560,200,'O₂',{fs:11,c:'#0284c7',f:'700'});
+    s+=ar(555,210,500,300,{c:'#0ea5e9',w:2,hs:7});
+    s+=pill(430,378,180,'大量能量 34ATP',{bg:'#fef3c7',c:C.atp,fs:11});
+    return s;
+  },
+  macro(st,d,i){
+    let s=tx(85,22,'宏观：能量释放',{fs:11,c:'#475569',f:'700'});
+    const bars=[30,30,90];
+    s+=tx(85,60,'ATP 产量',{fs:10,c:'#475569'});
+    ['一','二','三'].forEach((n,k)=>{
+      const y=90+k*60;
+      s+=tx(20,y+16,'第'+n+'阶段',{fs:9,c:'#475569',a:'start'});
+      s+=rect(55,y,bars[k]*1.4,22,{fill:(k===i?'#fbbf24':'#e2e8f0'),c:C.atp,sw:1,r:3});
+      s+=tx(130,y+16,[2,2,34][k]+' ATP',{fs:9.5,c:'#92400e',a:'start'});
+    });
+    s+=tx(85,278,'第三阶段释放能量最多',{fs:10,c:'#b45309',f:'700'});
+    return s;
+  },
+  curve(d){return null;},
+  eqs:[
+    {tag:'总反应',t:'C₆H₁₂O₆ + 6O₂ + 6H₂O → 6CO₂ + 12H₂O + 能量'},
+    {tag:'第一阶段',t:'C₆H₁₂O₆ → 2丙酮酸 + 4[H] + 少量能量（细胞质基质）'},
+    {tag:'第二阶段',t:'2丙酮酸 + 6H₂O → 6CO₂ + 20[H] + 少量能量（线粒体基质）'},
+    {tag:'第三阶段',t:'24[H] + 6O₂ → 12H₂O + 大量能量（线粒体内膜）'},
+    {tag:'无氧呼吸',t:'只在第一阶段产生少量ATP；产物为酒精+CO₂或乳酸'}
+  ],
+  predict:{
+    q:'有氧呼吸过程中，产生CO₂和消耗O₂分别发生在？',
+    opts:['都在细胞质基质','第二阶段和第三阶段','第一阶段和第二阶段','都在线粒体基质'],
+    ans:1,
+    why:'CO₂产生于<b>第二阶段</b>（线粒体基质，丙酮酸与水反应）；O₂消耗于<b>第三阶段</b>（线粒体内膜，与[H]结合生成水）。'
+  },
+  rules:[
+    {t:'三阶段场所',d:'第一阶段细胞质基质，第二阶段线粒体基质，第三阶段线粒体内膜。'},
+    {t:'能量分布',d:'第一、二阶段释放少量能量，第三阶段释放大量能量（约34 ATP）。'},
+    {t:'水的参与',d:'第二阶段消耗水（丙酮酸与水反应），第三阶段产生水（[H]与O₂结合）。'},
+    {t:'无氧呼吸',d:'只有第一阶段产生ATP，第二阶段不产生ATP；O₂只参与有氧呼吸第三阶段。'}
+  ],
+  gk:[
+    {q:'（高考计算题）植物某器官呼吸消耗O₂ 4mol、产生CO₂ 6mol，则无氧呼吸消耗葡萄糖是有氧呼吸的几倍？',eq:'有氧：消耗葡萄糖2/3mol（耗氧4）；无氧：产生CO₂ 2mol，耗葡萄糖1mol → 比值 3:2 = 1.5倍。',tip:'根据有氧呼吸CO₂=O₂，多出的CO₂来自无氧呼吸。'},
+    {q:'有氧呼吸与无氧呼吸的比较图题：第一阶段相同，场所和后续产物不同。',tip:'高频易错：无氧呼吸第二阶段不产生ATP；O₂只参与有氧呼吸第三阶段。'}
+  ]
+},
+/* ============ 8. 光合呼吸综合图（三率） ============ */
+photoresp:{
+  name:'光合呼吸综合图', doseLabel:'光照强度', doseMin:0, doseMax:100, doseStep:1, doseUnit:'',
+  hint:'拖动滑块改变光照强度，看净光合速率如何变化；找到光补偿点和光饱和点。',
+  legend:[{c:'#16a34a',t:'真正光合速率'},{c:'#dc2626',t:'呼吸速率'},{c:'#0ea5e9',t:'净光合速率'}],
+  phases:[
+    {name:'黑暗',sub:'只进行呼吸',d0:0,d1:20},
+    {name:'弱光',sub:'光合<呼吸',d0:20,d1:40},
+    {name:'光补偿点',sub:'光合=呼吸',d0:40,d1:60},
+    {name:'光饱和前',sub:'光合>呼吸',d0:60,d1:80},
+    {name:'光饱和点',sub:'达到最大',d0:80,d1:100}
+  ],
+  calc(d){
+    const i=doseToPhase(d);
+    // 净光合 = 光合 - 呼吸；呼吸恒定2，光补偿点 d≈50
+    const gross=smooth01(d/100)*4, resp=2, net=gross-resp;
+    const tag=['黑暗','弱光','光补偿点','光饱和前','光饱和点'][i];
+    const desc=[
+      '无光时只进行<b>呼吸作用</b>，释放CO₂、消耗O₂，净光合速率为负值。',
+      '光照较弱，<b>光合速率 < 呼吸速率</b>，净光合速率仍为负（植物表现为释放CO₂）。',
+      '<b>光合速率 = 呼吸速率</b>，净光合速率为0，此光照强度称为<b>光补偿点</b>。',
+      '<b>光合速率 > 呼吸速率</b>，净光合速率为正，植物表现为吸收CO₂、积累有机物。',
+      '光照继续增强，光合速率不再增加，此光照强度称为<b>光饱和点</b>，此时受温度、CO₂浓度等其他因素限制。'
+    ];
+    return {macroTag:tag,doseText:'光强 '+Math.round(d)+'%',
+      macroText:`光强 ${Math.round(d)}%：真正光合 ${gross.toFixed(1)}，呼吸 ${resp.toFixed(1)}，净光合 ${net.toFixed(1)}。${net<0?'植物净消耗有机物':net>0?'植物净积累有机物':'有机物不增不减'}。`,
+      microText:`<b>${tag}</b>：${desc[i]}`};
+  },
+  draw(st,d,i,t){
+    const on=k=>k===i, gross=smooth01(d/100)*4, resp=2, net=gross-resp;
+    let s=tx(300,24,'光合速率与光照强度关系（三率曲线）',{fs:14,c:'#166534',f:'700'});
+    // 曲线图
+    const X0=70,Y0=300,W=300,H=220,GMAX=4;
+    s+=axes(X0,Y0,W,H,'光照强度','速率');
+    // 横轴下方负值区域
+    s+=rect(X0,Y0,W,40,{fill:'#fef2f2',c:'none'});
+    // 呼吸速率（水平线，负值）
+    s+=ln(X0,Y0+16,X0+W,Y0+16,{c:'#dc2626',w:1.6,dash:'5 4'});
+    s+=tx(X0+W-4,Y0+30,'呼吸速率',{fs:9,c:'#dc2626',a:'end'});
+    // 真正光合速率曲线（从原点上升后平台）
+    let gp=[];
+    for(let x=0;x<=1;x+=0.02){const g=smooth01(x)*GMAX;gp.push([X0+x*W,Y0-(g/GMAX)*H*0.85]);}
+    s+=path('M'+gp.map(p=>p[0]+','+p[1]).join(' L'),{c:'#16a34a',w:2.4});
+    s+=tx(X0+W-4,Y0-H*0.85,'真正光合',{fs:9,c:'#16a34a',a:'end'});
+    // 净光合速率曲线（光合-呼吸）
+    let np=[];
+    for(let x=0;x<=1;x+=0.02){const g=smooth01(x)*GMAX-2;np.push([X0+x*W,Y0-(g/GMAX)*H*0.85]);}
+    s+=path('M'+np.map(p=>p[0]+','+p[1]).join(' L'),{c:'#0ea5e9',w:2.4});
+    s+=tx(X0+W-4,Y0-H*0.85+14,'净光合',{fs:9,c:'#0284c7',a:'end'});
+    // 光补偿点（净光合=0处，d≈50）
+    const compX=X0+0.5*W;
+    s+=ln(compX,Y0-40,compX,Y0+40,{c:'#b45309',w:1.2,dash:'4 3'});
+    s+=tx(compX,Y0+54,'光补偿点',{fs:9,c:'#b45309',f:'700'});
+    // 光饱和点
+    const satX=X0+0.8*W;
+    s+=ln(satX,Y0-H,satX,Y0+40,{c:'#b45309',w:1.2,dash:'4 3'});
+    s+=tx(satX,Y0-10,'光饱和点',{fs:9,c:'#b45309',a:'end',f:'700'});
+    // 当前光照竖线
+    const cx=X0+(d/100)*W;
+    s+=ln(cx,Y0-H-10,cx,Y0+40,{c:'#f59e0b',w:1.6});
+    s+=circ(cx,Y0-(net/GMAX)*H*0.85,5,{fill:'#f59e0b',c:'#fff',sw:1.5});
+    s+=tx(cx,Y0-H-18,'当前',{fs:9,c:'#b45309',f:'700'});
+    // 右侧：细胞/叶绿体与线粒体气体交换
+    s+=tx(470,70,'气体交换',{fs:11,c:'#475569',f:'700'});
+    s+=ell(500,150,40,26,{fill:C.chloroL,c:C.chloro,sw:1.6});
+    s+=tx(500,155,'叶绿体',{fs:10,c:'#166534'});
+    s+=ell(500,260,40,24,{fill:C.mitoL,c:C.mito,sw:1.6});
+    s+=tx(500,265,'线粒体',{fs:10,c:'#9a3412'});
+    // CO2/O2 箭头（随净光合方向）
+    if(net>0){
+      s+=ar(440,150,470,150,{c:'#16a34a',w:2,hs:7});
+      s+=tx(432,146,'CO₂',{fs:9,c:'#16a34a',a:'end'});
+      s+=ar(470,180,440,180,{c:'#0ea5e9',w:2,hs:7});
+      s+=tx(432,192,'O₂',{fs:9,c:'#0284c7',a:'end'});
+      s+=tx(500,320,'净吸收CO₂',{fs:10,c:'#16a34a',f:'700'});
+    } else if(net<0){
+      s+=ar(470,150,440,150,{c:'#dc2626',w:2,hs:7});
+      s+=tx(432,146,'CO₂',{fs:9,c:'#dc2626',a:'end'});
+      s+=tx(500,320,'净释放CO₂',{fs:10,c:'#dc2626',f:'700'});
+    } else {
+      s+=tx(500,320,'无净交换',{fs:10,c:'#b45309',f:'700'});
+    }
+    s+=pill(300,372,340,'净光合速率 = 真正光合速率 − 呼吸速率',{bg:'#fff7ed',c:C.arrow,fs:11});
+    return s;
+  },
+  macro(st,d,i){
+    let s=tx(85,22,'宏观：有机物积累',{fs:11,c:'#475569',f:'700'});
+    const net=smooth01(d/100)*4-2;
+    s+=rect(25,70,120,180,{fill:'#f8fafc',c:'#cbd5e1',sw:1.5,r:8});
+    s+=tx(85,90,'植物',{fs:10,c:'#475569'});
+    const h=clamp((net+2)/4,0,1)*120;
+    s+=rect(45,230-h,80,h,{fill:net>0.05?'#86efac':net<-0.05?'#fca5a5':'#e2e8f0',c:net>0.05?'#16a34a':net<-0.05?'#dc2626':'#94a3b8',sw:1,r:3});
+    s+=tx(85,270,net>0.05?'有机物增加':net<-0.05?'有机物减少':'有机物不变',{fs:10,c:net>0.05?'#166534':net<-0.05?'#dc2626':'#b45309',f:'700'});
+    return s;
+  },
+  curve(d){const pts=[];for(let x=0;x<=1;x+=0.02){const g=smooth01(x)*4-2;pts.push([x,clamp((g+2)/4,0,1)]);}return pts;},
+  curvePoint(d){const g=smooth01(d/100)*4-2;return [clamp(d/100,0,1),clamp((g+2)/4,0,1)];},
+  curveColor:'#0ea5e9',
+  eqs:[
+    {tag:'关系',t:'净光合速率 = 真正（实际）光合速率 − 呼吸速率'},
+    {tag:'光补偿点',t:'光合速率 = 呼吸速率，净光合=0，有机物不积累'},
+    {tag:'光饱和点',t:'光照再增强光合速率也不再增加，受温度、CO₂浓度限制'},
+    {tag:'判读',t:'净光合>0 吸收CO₂释放O₂积累有机物；净光合<0 相反'},
+    {tag:'测定',t:'CO₂吸收量、O₂释放量、有机物积累量表示净光合；O₂产生量、有机物制造量表示真正光合'}
+  ],
+  predict:{
+    q:'植物在光补偿点时，叶肉细胞的光合作用强度与呼吸作用强度的关系是？',
+    opts:['光合>呼吸','光合=呼吸','光合<呼吸','只进行光合'],
+    ans:1,
+    why:'光补偿点是指<b>整株植物</b>光合速率等于呼吸速率、净光合为0时的光照强度。此时叶肉细胞（能光合）的光合实际上要大于自身呼吸，才能补偿非光合器官的呼吸消耗。题目若严格按定义，选光合=呼吸。'
+  },
+  rules:[
+    {t:'三率辨析',d:'真正光合速率=净光合速率+呼吸速率。题目中"产生/制造"对应真正光合，"积累/释放到外界"对应净光合。'},
+    {t:'光补偿点',d:'净光合=0时的光照强度。此时植物整体有机物不增不减，但叶肉细胞仍在积累。'},
+    {t:'光饱和点',d:'光合速率达到最大时的最低光照强度，之后限制因素是温度、CO₂浓度等。'},
+    {t:'曲线移动',d:'CO₂浓度增加或温度适宜→光饱和点上移右移；呼吸增强→光补偿点右移。'}
+  ],
+  gk:[
+    {q:'（高考高频）光合速率与光照强度曲线：判断A点（光补偿点）、B点（光饱和点）含义及限制因素。',eq:'A点净光合=0；B点后限制因素为温度、CO₂浓度。',tip:'注意区分真正光合曲线与净光合曲线，后者整体下移呼吸速率。'},
+    {q:'夏季晴朗白天，植物光合速率中午下降的原因？',tip:'"光合午休"：中午温度过高，气孔关闭，CO₂供应不足导致暗反应减弱。'}
+  ]
+},
+/* ============ 9. 有丝分裂 ============ */
+mitosis:{
+  name:'有丝分裂', doseLabel:'分裂进程', doseMin:0, doseMax:100, doseStep:1, doseUnit:'',
+  hint:'拖动滑块观察有丝分裂各时期染色体行为；以体细胞含4条染色体为例。',
+  legend:[{c:'#7a6fc0',t:'染色体'},{c:'#94a3b8',t:'纺锤丝'},{c:'#dc2626',t:'着丝点'}],
+  phases:[
+    {name:'间期',sub:'DNA复制',d0:0,d1:20},
+    {name:'前期',sub:'膜仁消失',d0:20,d1:40},
+    {name:'中期',sub:'着丝点排赤道板',d0:40,d1:60},
+    {name:'后期',sub:'着丝点分裂',d0:60,d1:80},
+    {name:'末期',sub:'膜仁重现',d0:80,d1:100}
+  ],
+  calc(d){
+    const i=doseToPhase(d);
+    const desc=[
+      '间期完成<b>DNA复制和有关蛋白质合成</b>，染色体数目不变，但每条染色体含2条姐妹染色单体。',
+      '前期：染色质螺旋化成染色体，<b>核膜核仁消失</b>，形成纺锤体（植物由两极发出纺锤丝）。',
+      '中期：染色体的<b>着丝点整齐排列在赤道板</b>上，染色体形态稳定、数目清晰，是<b>观察染色体的最佳时期</b>。',
+      '后期：<b>着丝点分裂</b>，姐妹染色单体分开成为两条子染色体，在纺锤丝牵引下移向两极，<b>染色体数目加倍</b>。',
+      '末期：染色体解螺旋为染色质，<b>核膜核仁重现</b>，纺锤体消失；植物细胞在赤道板位置形成<b>细胞板</b>扩展成细胞壁。'
+    ];
+    const chrom=[4,4,4,8,4][i], dna=[8,8,8,8,4][i];
+    return {macroTag:['间期','前期','中期','后期','末期'][i],doseText:['间期','前期','中期','后期','末期'][i],
+      macroText:`体细胞4条染色体：染色体数 ${chrom}，DNA分子 ${dna}。${i===3?'后期着丝点分裂，染色体暂时加倍到8条。':''}`,
+      microText:`<b>${['间期','前期','中期','后期','末期'][i]}</b>：${desc[i]}`};
+  },
+  draw(st,d,i,t){
+    const on=k=>k===i;
+    let s=tx(300,24,'植物细胞有丝分裂各时期（体细胞2n=4）',{fs:14,c:'#166534',f:'700'});
+    // 画5个细胞，当前时期放大高亮
+    const labels=['间期','前期','中期','后期','末期'];
+    const centers=[90,220,350,480,550];
+    // 用一行5个小图表示，当前时期在最中间大图详细画
+    // 上方：5个时期缩略
+    labels.forEach((lb,k)=>{
+      const cx=70+k*115;
+      s+=rect(cx-42,55,84,84,{fill:'#f6fbf7',c:k===i?'#b45309':'#cbd5e1',sw:k===i?2.5:1.2,r:6});
+      s+=tx(cx,72,lb,{fs:10,c:k===i?'#b45309':'#64748b',f:k===i?'700':'400'});
+    });
+    // 主图：当前时期
+    const cx=300,cy=250;
+    s+=rect(cx-90,cy-95,180,190,{fill:'#f6fbf7',c:C.wall,sw:3,r:10});
+    s+=rect(cx-86,cy-91,172,182,{fill:'none',c:C.membrane,sw:1.2,r:8});
+    s+=tx(cx,cy+112,labels[i]+'（放大）',{fs:12,c:'#b45309',f:'700'});
+    if(i===0){
+      // 间期：完整细胞核，染色质细丝
+      s+=nucleus(cx,cy,48,{});
+      s+=tx(cx-4,cy-4,'核仁',{fs:9,c:'#7c6aa8'});
+      s+=path(`M${cx-30},${cy+18} q10,-8 20,0 t20,0`,{c:'#a894d0',sw:1.4});
+      s+=tx(cx,cy+70,'DNA复制',{fs:10,c:'#b45309',f:'700'});
+    } else if(i===1){
+      // 前期：核膜消失，染色体出现，纺锤体
+      [[cx-30,cy-30],[cx+30,cy-30],[cx-30,cy+30],[cx+30,cy+30]].forEach(([x,y])=>s+=chromosome(x,y,0.9,'#7a6fc0'));
+      s+=ln(cx-60,cy-70,cx-10,cy-40,{c:'#94a3b8',w:1.2});
+      s+=ln(cx+60,cy-70,cx+10,cy-40,{c:'#94a3b8',w:1.2});
+      s+=ln(cx-60,cy+70,cx-10,cy+40,{c:'#94a3b8',w:1.2});
+      s+=ln(cx+60,cy+70,cx+10,cy+40,{c:'#94a3b8',w:1.2});
+      s+=tx(cx,cy+70,'核膜核仁消失',{fs:10,c:'#b45309',f:'700'});
+    } else if(i===2){
+      // 中期：着丝点排赤道板
+      s+=ln(cx-80,cy,cx+80,cy,{c:'#f59e0b',w:1,dash:'4 3'});
+      for(let k=0;k<4;k++){const x=cx-45+k*30;s+=chromosome(x,cy,0.9,'#7a6fc0');
+        s+=ln(cx,cy-80,x,cy-10,{c:'#94a3b8',w:1});s+=ln(cx,cy+80,x,cy+10,{c:'#94a3b8',w:1});}
+      s+=tx(cx,cy+70,'着丝点排列赤道板',{fs:10,c:'#b45309',f:'700'});
+      s+=tx(cx+70,cy-8,'赤道板',{fs:9,c:'#b45309',a:'start'});
+    } else if(i===3){
+      // 后期：着丝点分裂，染色体移向两极
+      for(let k=0;k<4;k++){
+        const off=-45+k*30;
+        s+=chromatid(cx+off,cy-40,26,'#7a6fc0',{rot:0});
+        s+=chromatid(cx+off,cy+40,26,'#7a6fc0',{rot:0});
+        s+=ar(cx+off,cy-24,cx+off,cy-70,{c:'#94a3b8',w:1,hs:5});
+        s+=ar(cx+off,cy+24,cx+off,cy+70,{c:'#94a3b8',w:1,hs:5});
+      }
+      s+=tx(cx,cy+70,'着丝点分裂，染色体加倍',{fs:10,c:'#b45309',f:'700'});
+    } else {
+      // 末期：两个子核，细胞板
+      s+=nucleus(cx-38,cy,28,{});s+=nucleus(cx+38,cy,28,{});
+      s+=ln(cx,cy-90,cx,cy+90,{c:'#16a34a',w:2.4,dash:'6 3'});
+      s+=tx(cx,cy+70,'细胞板→细胞壁',{fs:10,c:'#16a34a',f:'700'});
+    }
+    s+=pill(300,378,340,'间期复制 · 前期膜仁消失 · 中期排队 · 后期加倍 · 末期重现',{bg:'#fff7ed',c:C.arrow,fs:10.5});
+    return s;
+  },
+  macro(st,d,i){
+    let s=tx(85,22,'宏观：染色体数',{fs:11,c:'#475569',f:'700'});
+    const nums=[4,4,4,8,4];
+    s+=tx(85,55,'体细胞 2n=4',{fs:10,c:'#475569'});
+    s+=tx(85,100,'染色体 '+nums[i]+' 条',{fs:13,c:'#b45309',f:'700'});
+    // 画染色体小图
+    const n=nums[i];
+    for(let k=0;k<n;k++){
+      const x=30+(k%4)*32,y=140+Math.floor(k/4)*40;
+      s+=chromatid(x,y,24,'#7a6fc0',{});
+    }
+    s+=tx(85,240,i===3?'后期加倍':i===0?'间期复制':'数目稳定',{fs:10,c:'#166534',f:'700'});
+    s+=tx(85,270,'DNA '+[8,8,8,8,4][i],{fs:11,c:'#0284c7',f:'700'});
+    return s;
+  },
+  curve(d){return null;},
+  eqs:[
+    {tag:'间期',t:'完成DNA复制和有关蛋白质合成'},
+    {tag:'前期',t:'染色质→染色体；核膜核仁消失；纺锤体形成（膜仁消失现两体）'},
+    {tag:'中期',t:'着丝点排列赤道板；染色体形态稳定数目清晰（观察最佳期）'},
+    {tag:'后期',t:'着丝点分裂，姐妹染色单体分开，染色体数目加倍（点裂数加均两极）'},
+    {tag:'末期',t:'染色体→染色质；核膜核仁重现；植物形成细胞板（两消两现重开始）'}
+  ],
+  predict:{
+    q:'观察植物细胞有丝分裂，染色体形态最清晰、数目最容易计数的时期是？',
+    opts:['间期','前期','中期','后期'],
+    ans:2,
+    why:'<b>中期</b>染色体高度螺旋化，形态最稳定、数目最清晰，且着丝点整齐排列在赤道板上，是观察计数染色体的最佳时期。'
+  },
+  rules:[
+    {t:'口诀',d:'间期复制；前期"膜仁消失现两体"；中期"形定数晰赤道齐"；后期"点裂数加均两极"；末期"两消两现重开始"。'},
+    {t:'染色体加倍',d:'着丝点分裂发生在后期，染色体数目暂时加倍（4→8）；DNA加倍发生在间期。'},
+    {t:'植物vs动物',d:'植物由细胞两极发出纺锤丝形成纺锤体，末期形成细胞板；动物由中心体发出星射线，末期细胞膜向内凹陷缢裂。'},
+    {t:'观察实验',d:'Material：洋葱根尖分生区。步骤：解离→漂洗→染色→制片。装片制作流程需牢记。'}
+  ],
+  gk:[
+    {q:'（各地高考常见）给出若干细胞分裂图像，判断属于有丝分裂还是减数分裂及所处时期。',tip:'三看识别法：一看染色体数（奇数为减Ⅱ）；二看有无同源染色体；三看同源染色体行为。'},
+    {q:'有丝分裂过程中染色体、DNA、染色单体数目变化曲线/柱形图。',eq:'染色体：4→4→4→8→4；DNA：4→8→8→8→4；染色单体：0→8→8→0→0。',tip:'染色单体在着丝点分裂后变为0，与染色体数目变化关键点不同。'}
+  ]
+},
+/* ============ 10. 减数分裂 ============ */
+meiosis:{
+  name:'减数分裂', doseLabel:'分裂进程', doseMin:0, doseMax:100, doseStep:1, doseUnit:'',
+  hint:'拖动滑块观察减数分裂中染色体的特殊行为；以精原细胞2n=4为例，注意与有丝分裂的区别。',
+  legend:[{c:'#7a6fc0',t:'染色体(父源)'},{c:'#c98fb0',t:'染色体(母源)'},{c:'#94a3b8',t:'纺锤丝'}],
+  phases:[
+    {name:'减Ⅰ间期',sub:'染色体复制',d0:0,d1:17},
+    {name:'减Ⅰ前期',sub:'联会·四分体',d0:17,d1:34},
+    {name:'减Ⅰ中期',sub:'同源排赤道板',d0:34,d1:50},
+    {name:'减Ⅰ后期',sub:'同源染色体分离',d0:50,d1:67},
+    {name:'减Ⅱ后期',sub:'着丝点分裂',d0:67,d1:84},
+    {name:'配子形成',sub:'4个精子',d0:84,d1:100}
+  ],
+  calc(d){
+    const i=doseToPhase(d);
+    const desc=[
+      '间期染色体<b>复制一次</b>，每条染色体含2条姐妹染色单体，DNA加倍。',
+      '前期：同源染色体两两配对（<b>联会</b>），形成<b>四分体</b>；非姐妹染色单体之间可发生<b>交叉互换</b>。',
+      '中期：同源染色体成对排列在赤道板<b>两侧</b>（与有丝分裂着丝点排在赤道板上不同）。',
+      '后期：<b>同源染色体分离</b>，非同源染色体自由组合；着丝点<b>不分裂</b>，染色体数目减半。',
+      '减Ⅱ后期：<b>着丝点分裂</b>，姐妹染色单体分开（此时细胞中无同源染色体）。',
+      '一个精原细胞经减数分裂形成<b>4个精子</b>，染色体数目减半（n=2）。'
+    ];
+    return {macroTag:['减Ⅰ间期','减Ⅰ前期','减Ⅰ中期','减Ⅰ后期','减Ⅱ后期','配子形成'][i],doseText:['间期','前期Ⅰ','中期Ⅰ','后期Ⅰ','后期Ⅱ','配子'][i],
+      macroText:`精原细胞2n=4：${i===3?'同源染色体分离，染色体数目减半':i===4?'着丝点分裂，姐妹染色单体分开':i===5?'形成4个染色体数为2的精子':'正常进程'}。`,
+      microText:`<b>${['减Ⅰ间期','减Ⅰ前期','减Ⅰ中期','减Ⅰ后期','减Ⅱ后期','配子形成'][i]}</b>：${desc[i]}`};
+  },
+  draw(st,d,i,t){
+    const on=k=>k===i;
+    let s=tx(300,24,'减数分裂过程图解（精原细胞 2n=4）',{fs:14,c:'#166534',f:'700'});
+    // 顶部时间轴
+    const labs=['间期','前期Ⅰ','中期Ⅰ','后期Ⅰ','后期Ⅱ','配子'];
+    labs.forEach((lb,k)=>{const cx=60+k*96;s+=rect(cx-40,50,80,32,{fill:k===i?'#fff7ed':'#f1f5f9',c:k===i?'#b45309':'#cbd5e1',sw:k===i?2:1,r:6});s+=tx(cx,71,lb,{fs:10,c:k===i?'#b45309':'#64748b',f:k===i?'700':'400'});});
+    // 主图区
+    const cx=300,cy=240;
+    if(i===0){
+      s+=circ(cx,cy,70,{fill:'#f6fbf7',c:'#7c6aa8',sw:2});
+      s+=nucleus(cx,cy,50,{});
+      // 复制后的染色体（4条，双单体）
+      [[cx-25,cy-20],[cx+25,cy-20],[cx-25,cy+20],[cx+25,cy+20]].forEach(([x,y],k)=>s+=chromosome(x,y,0.8,k<2?'#7a6fc0':'#c98fb0'));
+      s+=tx(cx,cy+95,'DNA复制：每条染色体含2条姐妹染色单体',{fs:10.5,c:'#b45309',f:'700'});
+    } else if(i===1){
+      s+=circ(cx,cy,80,{fill:'#f6fbf7',c:'#7c6aa8',sw:2});
+      // 2个四分体（每对同源染色体联会）
+      [cy-35,cy+35].forEach((yy,k)=>{
+        s+=chromosome(cx-20,yy,0.9,'#7a6fc0',{rot:-8});
+        s+=chromosome(cx+20,yy,0.9,'#c98fb0',{rot:8});
+        s+=lead(cx-20,yy-20,cx-90,yy-50,'四分体',{c:'#b45309',tc:'#b45309',fs:10,f:'700'});
+      });
+      // 交叉互换标记
+      s+=tx(cx,cy+100,'联会 → 四分体 → 非姐妹染色单体交叉互换',{fs:10.5,c:'#b45309',f:'700'});
+    } else if(i===2){
+      s+=circ(cx,cy,80,{fill:'#f6fbf7',c:'#7c6aa8',sw:2});
+      s+=ln(cx-95,cy,cx+95,cy,{c:'#f59e0b',w:1,dash:'4 3'});
+      // 同源染色体成对排列在赤道板两侧
+      [cy-40,cy+40].forEach(yy=>{
+        s+=chromosome(cx-30,yy,0.9,'#7a6fc0',{rot:90});
+        s+=chromosome(cx+30,yy,0.9,'#c98fb0',{rot:90});
+      });
+      s+=tx(cx,cy+105,'同源染色体排列在赤道板两侧',{fs:10.5,c:'#b45309',f:'700'});
+    } else if(i===3){
+      s+=ell(cx,cy,95,72,{fill:'#f6fbf7',c:'#7c6aa8',sw:2});
+      // 同源染色体分离：父源去左，母源去右（着丝点不分裂）
+      s+=chromosome(cx-55,cy-25,0.9,'#7a6fc0');s+=chromosome(cx-55,cy+25,0.9,'#7a6fc0');
+      s+=chromosome(cx+55,cy-25,0.9,'#c98fb0');s+=chromosome(cx+55,cy+25,0.9,'#c98fb0');
+      s+=ar(cx-20,cy-25,cx-70,cy-25,{c:'#94a3b8',w:1.2,hs:6});
+      s+=ar(cx+20,cy+25,cx+70,cy+25,{c:'#94a3b8',w:1.2,hs:6});
+      s+=tx(cx,cy+100,'同源染色体分离，着丝点不分裂 → 染色体减半',{fs:10.5,c:'#b45309',f:'700'});
+    } else if(i===4){
+      // 两个次级精母细胞同时分裂
+      [cx-90,cx+90].forEach((ccx,k)=>{
+        s+=circ(ccx,cy,55,{fill:'#f6fbf7',c:'#7c6aa8',sw:1.8});
+        const col=k===0?'#7a6fc0':'#c98fb0';
+        s+=chromatid(ccx-20,cy-25,26,col,{});
+        s+=chromatid(ccx+20,cy-25,26,col,{});
+        s+=chromatid(ccx-20,cy+25,26,col,{});
+        s+=chromatid(ccx+20,cy+25,26,col,{});
+      });
+      s+=tx(cx,cy+100,'着丝点分裂，姐妹染色单体分开（无同源染色体）',{fs:10.5,c:'#b45309',f:'700'});
+    } else {
+      // 4个精子
+      for(let k=0;k<4;k++){
+        const x=150+k*100;
+        s+=ell(x,cy,30,18,{fill:'#f0f9ff',c:'#0ea5e9',sw:1.6});
+        s+=tx(x,cy+4,'n=2',{fs:10,c:'#0369a1'});
+        s+=path(`M${x+22},${cy} q20,4 30,0`,{c:'#0ea5e9',sw:1.5});
+      }
+      s+=tx(cx,cy+100,'1个精原细胞 → 4个精子（染色体数目减半）',{fs:10.5,c:'#b45309',f:'700'});
+    }
+    s+=pill(300,378,340,'复制一次·分裂两次·联会四分体·同源分离·着丝点后期分裂',{bg:'#fff7ed',c:C.arrow,fs:10.5});
+    return s;
+  },
+  macro(st,d,i){
+    let s=tx(85,22,'宏观：染色体数目',{fs:11,c:'#475569',f:'700'});
+    const nums=[4,4,4,2,4,2];
+    s+=tx(85,52,'2n=4 → n=2',{fs:10,c:'#475569'});
+    s+=tx(85,100,'染色体 '+nums[i]+' 条',{fs:13,c:'#b45309',f:'700'});
+    for(let k=0;k<nums[i];k++){
+      const x=35+(k%2)*48, y=140+Math.floor(k/2)*45;
+      s+=chromatid(x,y,26,k===0?'#7a6fc0':'#c98fb0',{});
+    }
+    s+=tx(85,258,i===3||i===5?'数目减半 n=2':'DNA已复制',{fs:10,c:'#166534',f:'700'});
+    return s;
+  },
+  curve(d){return null;},
+  eqs:[
+    {tag:'间期',t:'染色体复制一次（DNA加倍，染色体数不变）'},
+    {tag:'减Ⅰ前期',t:'同源染色体联会形成四分体，非姐妹染色单体可交叉互换'},
+    {tag:'减Ⅰ后期',t:'同源染色体分离，非同源染色体自由组合；着丝点不分裂'},
+    {tag:'减Ⅱ后期',t:'着丝点分裂，姐妹染色单体分开'},
+    {tag:'结果',t:'1个精原细胞→4个精子；1个卵原细胞→1个卵细胞+3个极体'}
+  ],
+  predict:{
+    q:'同源染色体分离发生在？',
+    opts:['有丝分裂后期','减数第一次分裂后期','减数第二次分裂后期','减数第一次分裂前期'],
+    ans:1,
+    why:'同源染色体分离发生在<b>减数第一次分裂后期</b>；减Ⅰ前期是同源染色体联会；减Ⅱ后期和有丝后期都是<b>着丝点分裂、姐妹染色单体分开</b>。'
+  },
+  rules:[
+    {t:'三看识别法',d:'一看染色体数：奇数为减Ⅱ；二看有无同源染色体：无为减Ⅱ；三看同源染色体行为：联会/四分体/同源分离/排列赤道板两侧为减Ⅰ。'},
+    {t:'关键区别',d:'减Ⅰ后期同源分离、着丝点不分裂；有丝后期和减Ⅱ后期着丝点分裂、姐妹染色单体分开。'},
+    {t:'四分体',d:'联会后的每对同源染色体含4条染色单体，称1个四分体。四分体数=同源染色体对数。'},
+    {t:'精子vs卵细胞',d:'1个精原细胞→4个精子（2种类型）；1个卵原细胞→1个卵细胞+3个极体（1种卵细胞）。'}
+  ],
+  gk:[
+    {q:'（2025·淮安中学阶段考）基因型AaBb雄性二倍体动物体内不同分裂时期示意图，染色体及基因分布如图。',tip:'判断时期关键：着丝点是否分裂、有无同源染色体、细胞质是否均等分裂（精母细胞均等，卵母细胞不均等）。'},
+    {q:'（2026·黑龙江实验中学月考）减数分裂Ⅱ示意图 + 染色体数与核DNA数关系图综合分析。',tip:'注意坐标是"每条染色体DNA"还是"细胞中DNA"，单位不同拐点含义不同。'}
+  ]
+},
+/* ============ 11. 中心法则：复制·转录·翻译 ============ */
+gene:{
+  name:'复制转录翻译', doseLabel:'过程进程', doseMin:0, doseMax:100, doseStep:1, doseUnit:'',
+  hint:'拖动滑块依次观察DNA复制、转录和翻译，注意模板、原料、场所和碱基配对。',
+  legend:[{c:C.dna,t:'DNA'},{c:'#0ea5e9',t:'mRNA'},{c:'#16a34a',t:'蛋白质'},{c:'#94a3b8',t:'核糖体'}],
+  phases:[
+    {name:'DNA复制',sub:'边解旋边复制',d0:0,d1:34},
+    {name:'转录',sub:'DNA→mRNA',d0:34,d1:67},
+    {name:'翻译',sub:'mRNA→蛋白质',d0:67,d1:100}
+  ],
+  calc(d){
+    const i=doseToPhase(d);
+    const info=[
+      {tag:'DNA复制',desc:'以DNA的两条链为模板，按<b>碱基互补配对原则</b>合成子链，<b>边解旋边复制、半保留复制</b>。场所主要是细胞核，需解旋酶、DNA聚合酶、ATP。'},
+      {tag:'转录',desc:'以DNA的<b>一条链</b>为模板合成mRNA，碱基配对A-U、T-A、G-C、C-G。场所主要是细胞核，需RNA聚合酶。'},
+      {tag:'翻译',desc:'以mRNA为模板，在<b>核糖体</b>上合成蛋白质。tRNA携带氨基酸，通过反密码子与密码子配对。场所是核糖体。'}
+    ][i];
+    return {macroTag:info.tag,doseText:info.tag,
+      macroText:`中心法则：${info.tag}。${i===0?'遗传信息从DNA流向DNA':i===1?'从DNA流向RNA':'从RNA流向蛋白质'}。`,
+      microText:`<b>${info.tag}</b>：${info.desc}`};
+  },
+  draw(st,d,i,t){
+    const on=k=>k===i;
+    let s=tx(300,24,'中心法则：DNA复制 · 转录 · 翻译',{fs:14,c:'#166534',f:'700'});
+    // 顶部流程
+    ['DNA','复制','DNA','转录','mRNA','翻译','蛋白质'].forEach((lb,k)=>{
+      const x=55+k*82;
+      s+=pill(x,58,64,lb,{bg:k%2?'#fff7ed':'#f0f7f3',c:k%2?'#b45309':'#15803d',fs:10});
+      if(k<6) s+=ar(x+34,58,x+46,58,{c:'#94a3b8',w:1.4,hs:5});
+    });
+    if(i===0){
+      // DNA复制：双螺旋解开，半保留
+      s+=tx(300,100,'DNA分子复制（边解旋边复制，半保留）',{fs:11,c:'#475569',f:'700'});
+      s+=dnaHelix(120,160,160,60,{turns:3});
+      s+=tx(120,230,'亲代DNA',{fs:10,c:'#5b4a8a'});
+      s+=ar(300,160,360,160,{c:'#b45309',w:2.4,hs:8});
+      s+=tx(330,146,'解旋',{fs:9,c:'#b45309'});
+      // 两个子代DNA
+      s+=dnaHelix(400,135,150,44,{turns:2});
+      s+=dnaHelix(400,195,150,44,{turns:2});
+      s+=tx(470,240,'2个子代DNA（各含1条母链）',{fs:9.5,c:'#5b4a8a'});
+      s+=pill(300,320,300,'模板：DNA两条链 | 原料：4种脱氧核苷酸 | 酶：解旋酶、DNA聚合酶',{bg:'#f5f3ff',c:C.dna,fs:10});
+    } else if(i===1){
+      // 转录：DNA一条链为模板合成mRNA
+      s+=tx(300,100,'转录（以DNA一条链为模板合成mRNA）',{fs:11,c:'#475569',f:'700'});
+      s+=dnaHelix(110,170,200,60,{turns:3});
+      s+=tx(110,235,'DNA（模板链）',{fs:10,c:'#5b4a8a'});
+      s+=ar(330,170,400,170,{c:'#b45309',w:2.4,hs:8});
+      s+=tx(365,156,'RNA聚合酶',{fs:9,c:'#b45309'});
+      // mRNA链
+      s+=path('M400,170 q30,-20 60,0 t60,0 t60,0',{c:'#0ea5e9',sw:2.2});
+      ['A','U','G','C'].forEach((b,k)=>s+=tx(415+k*40,160,b,{fs:11,c:'#0369a1',f:'700'}));
+      s+=tx(490,205,'mRNA',{fs:10,c:'#0369a1',f:'700'});
+      s+=pill(300,320,300,'模板：DNA一条链 | 原料：4种核糖核苷酸 | 配对：A-U T-A G-C C-G',{bg:'#e0f2fe',c:'#0284c7',fs:10});
+    } else {
+      // 翻译：核糖体+mRNA+tRNA+多肽
+      s+=tx(300,100,'翻译（mRNA → 蛋白质）',{fs:11,c:'#475569',f:'700'});
+      // mRNA
+      s+=path('M60,200 q25,-16 50,0 t50,0 t50,0 t50,0 t50,0',{c:'#0ea5e9',sw:2.2});
+      ['A','U','G','C','C','A'].forEach((b,k)=>s+=tx(75+k*40,188,b,{fs:10,c:'#0369a1',f:'700'}));
+      s+=tx(70,230,'mRNA',{fs:10,c:'#0369a1',f:'700'});
+      // 核糖体
+      s+=ell(200,210,55,30,{fill:'#e2e8f0',c:'#64748b',sw:1.8});
+      s+=tx(200,215,'核糖体',{fs:10,c:'#475569'});
+      // tRNA（携带氨基酸）
+      [170,230].forEach((x,k)=>{
+        s+=path(`M${x},150 q-14,20 0,34 q14,14 0,26`,{c:'#f59e0b',sw:2});
+        s+=circ(x,142,5,{fill:'#fde68a',c:'#f59e0b',sw:1});
+        s+=tx(x,132,'氨基酸',{fs:8,c:'#b45309'});
+      });
+      // 多肽链
+      s+=path('M200,180 q20,-14 40,-4 t36,-6',{c:'#16a34a',sw:2.4});
+      for(let k=0;k<5;k++) s+=circ(210+k*15,178-k*2,3,{fill:'#86efac',c:'#16a34a',sw:0.8});
+      s+=tx(300,150,'多肽链',{fs:10,c:'#166534',f:'700'});
+      s+=pill(300,320,300,'模板：mRNA | 原料：氨基酸 | 工具：tRNA | 场所：核糖体',{bg:'#dcfce7',c:'#16a34a',fs:10});
+    }
+    s+=pill(300,378,340,'复制：DNA→DNA | 转录：DNA→RNA | 翻译：RNA→蛋白质',{bg:'#fff7ed',c:C.arrow,fs:10.5});
+    return s;
+  },
+  macro(st,d,i){
+    let s=tx(85,22,'宏观：遗传信息流',{fs:11,c:'#475569',f:'700'});
+    const labs=['DNA复制','转录','翻译'];
+    s+=tx(85,70,labs[i],{fs:12,c:'#b45309',f:'700',a:'middle'});
+    if(i===0){s+=dnaHelix(30,130,110,40,{turns:2});s+=ar(85,175,85,210,{c:'#b45309',w:2});s+=dnaHelix(30,225,110,40,{turns:2});s+=tx(85,285,'1→2',{fs:11,c:'#5b4a8a',f:'700'});}
+    else if(i===1){s+=dnaHelix(30,140,110,40,{turns:2});s+=ar(85,180,85,210,{c:'#b45309',w:2});s+=path('M40,230 q22,-14 45,0 t45,0',{c:'#0ea5e9',sw:2});s+=tx(85,265,'mRNA',{fs:11,c:'#0369a1',f:'700'});}
+    else {s+=path('M30,140 q27,-14 55,0 t55,0',{c:'#0ea5e9',sw:2});s+=ar(85,170,85,200,{c:'#b45309',w:2});for(let k=0;k<6;k++)s+=circ(40+k*18,230,3.5,{fill:'#86efac',c:'#16a34a',sw:0.8});s+=tx(85,270,'蛋白质',{fs:11,c:'#166534',f:'700'});}
+    return s;
+  },
+  curve(d){return null;},
+  eqs:[
+    {tag:'复制',t:'DNA→DNA，半保留复制、边解旋边复制，需解旋酶和DNA聚合酶'},
+    {tag:'转录',t:'DNA→RNA，以DNA一条链为模板，A-U、T-A、G-C、C-G'},
+    {tag:'翻译',t:'RNA→蛋白质，mRNA为模板，tRNA转运氨基酸，核糖体为场所'},
+    {tag:'密码子',t:'mRNA上3个相邻碱基决定1个氨基酸；密码子具有简并性和通用性'},
+    {tag:'补充',t:'逆转录（RNA→DNA）和RNA复制，是对中心法则的补充'}
+  ],
+  predict:{
+    q:'转录过程中，碱基配对方式是？',
+    opts:['A-T，G-C','A-U，T-A，G-C，C-G','A-U，G-C','T-A，G-C'],
+    ans:1,
+    why:'转录是以DNA为模板合成RNA，DNA中的A与RNA中的<b>U</b>配对，DNA中的<b>T</b>与RNA中的A配对，G-C、C-G不变。注意与DNA复制（A-T）区分。'
+  },
+  rules:[
+    {t:'复制',d:'半保留复制、边解旋边复制；模板是DNA双链；原料是脱氧核苷酸；主要场所在细胞核。'},
+    {t:'转录',d:'模板是DNA的一条链（模板链）；原料是核糖核苷酸；RNA聚合酶；产物有mRNA、tRNA、rRNA。'},
+    {t:'翻译',d:'模板是mRNA；原料是氨基酸；tRNA是搬运工具（反密码子与密码子配对）；场所是核糖体。'},
+    {t:'密码子简并性',d:'多个密码子可决定同一种氨基酸，因此mRNA碱基改变不一定改变氨基酸，这是高频考点。'}
+  ],
+  gk:[
+    {q:'（2020·全国卷Ⅲ）tRNA反密码子含次黄嘌呤I，与mRNA密码子的配对方式如图。',eq:'一种反密码子（CCI）可识别多种密码子（GGU/GGC/GGA）；密码子与反密码子通过氢键配对；mRNA碱基改变不一定改变氨基酸。',tip:'本题考查翻译过程识图，结合密码子简并性分析。'},
+    {q:'（经典）真核细胞中转录和翻译的场所与过程示意图（边转录边翻译只发生在原核生物）。',tip:'真核细胞转录在细胞核、翻译在细胞质，有时空分隔；原核生物边转录边翻译。'}
+  ]
+},
+/* ============ 12. 反射弧与突触 ============ */
+nerve:{
+  name:'反射弧与突触', doseLabel:'兴奋传导', doseMin:0, doseMax:100, doseStep:1, doseUnit:'',
+  hint:'拖动滑块追踪兴奋在反射弧中的传导路径，注意突触处是单向传递。',
+  legend:[{c:'#dc2626',t:'兴奋部位'},{c:'#94a3b8',t:'神经纤维'},{c:'#7c6aa8',t:'突触'}],
+  phases:[
+    {name:'感受器',sub:'接受刺激',d0:0,d1:20},
+    {name:'传入神经',sub:'兴奋传导',d0:20,d1:40},
+    {name:'神经中枢',sub:'突触传递',d0:40,d1:60},
+    {name:'传出神经',sub:'兴奋传导',d0:60,d1:80},
+    {name:'效应器',sub:'作出反应',d0:80,d1:100}
+  ],
+  calc(d){
+    const i=doseToPhase(d);
+    const desc=[
+      '<b>感受器</b>接受刺激，产生兴奋。反射弧包括感受器、传入神经、神经中枢、传出神经、效应器五部分。',
+      '兴奋在<b>传入神经</b>（神经纤维）上以电信号形式<b>双向传导</b>，但在反射弧中整体是单向的。',
+      '兴奋到达<b>神经中枢</b>，经过突触传递。突触处因神经递质只由突触前膜释放、作用于突触后膜，故<b>单向传递</b>。',
+      '兴奋沿<b>传出神经</b>传向效应器。',
+      '<b>效应器</b>（传出神经末梢及其支配的肌肉或腺体）作出反应，完成反射。'
+    ];
+    return {macroTag:['感受器','传入神经','神经中枢','传出神经','效应器'][i],doseText:['感受器','传入神经','神经中枢','传出神经','效应器'][i],
+      macroText:`缩手反射：${['感受刺激','传入兴奋','中枢分析','传出兴奋','作出反应'][i]}。反射的结构基础是反射弧，必须完整才能完成反射。`,
+      microText:`<b>${['感受器','传入神经','神经中枢','传出神经','效应器'][i]}</b>：${desc[i]}`};
+  },
+  draw(st,d,i,t){
+    const on=k=>k===i;
+    let s=tx(300,24,'反射弧结构与兴奋传导（缩手反射）',{fs:14,c:'#166534',f:'700'});
+    // 反射弧五部分（水平布局）
+    // 感受器（皮肤）
+    s+=ell(70,180,34,44,{fill:'#fecaca',c:'#dc2626',sw:1.8});
+    s+=tx(70,250,'感受器',{fs:10,c:'#b45309',f:'700'});
+    s+=tx(70,268,'(皮肤)',{fs:9,c:'#64748b'});
+    if(on(0)) s+=halo(70,180,42,52,{c:'#b45309'});
+    // 传入神经
+    s+=path('M104,180 C150,140 200,140 250,160',{c:'#94a3b8',sw:3});
+    s+=tx(175,120,'传入神经',{fs:10,c:'#475569',f:'700'});
+    if(on(1)) s+=halo(180,150,55,20,{c:'#b45309'});
+    // 神经中枢（脊髓）
+    s+=rect(255,110,90,100,{fill:'#f5f3ff',c:'#7c6aa8',sw:2,r:8});
+    s+=tx(300,105,'神经中枢(脊髓)',{fs:10,c:'#5b4a8a',f:'700'});
+    // 突触（中枢内）
+    s+=circ(285,160,10,{fill:'#e7c9dd',c:'#7c6aa8',sw:1.2});
+    s+=circ(315,160,10,{fill:'#e7c9dd',c:'#7c6aa8',sw:1.2});
+    s+=tx(300,190,'突触',{fs:9,c:'#7c6aa8'});
+    if(on(2)) s+=halo(300,160,50,30,{c:'#b45309'});
+    // 传出神经
+    s+=path('M345,160 C400,140 450,140 490,180',{c:'#94a3b8',sw:3});
+    s+=tx(420,120,'传出神经',{fs:10,c:'#475569',f:'700'});
+    if(on(3)) s+=halo(420,150,55,20,{c:'#b45309'});
+    // 效应器（肌肉）
+    s+=ell(530,180,34,44,{fill:'#fecaca',c:'#dc2626',sw:1.8});
+    s+=ln(520,160,520,200,{c:'#dc2626',w:1});s+=ln(535,160,535,200,{c:'#dc2626',w:1});s+=ln(545,160,545,200,{c:'#dc2626',w:1});
+    s+=tx(530,250,'效应器',{fs:10,c:'#b45309',f:'700'});
+    s+=tx(530,268,'(肌肉)',{fs:9,c:'#64748b'});
+    if(on(4)) s+=halo(530,180,42,52,{c:'#b45309'});
+    // 兴奋传导（红点沿路径移动）
+    const pts=[[70,180],[120,155],[175,145],[250,160],[285,160],[315,160],[400,150],[460,155],[530,180]];
+    const seg=clamp(d/100,0,1)*(pts.length-1), si=Math.floor(seg), fr=seg-si;
+    const px=lerp(pts[si][0],pts[Math.min(si+1,pts.length-1)][0],fr);
+    const py=lerp(pts[si][1],pts[Math.min(si+1,pts.length-1)][1],fr);
+    s+=circ(px,py,6,{fill:'#dc2626',c:'#991b1b',sw:1.2});
+    s+=tx(px,py-14,'兴奋',{fs:9,c:'#dc2626',f:'700'});
+    // 突触放大图（右下）
+    s+=rect(370,290,200,90,{fill:'#fafafa',c:'#e2e8f0',sw:1,r:6});
+    s+=tx(470,306,'突触放大（单向传递）',{fs:10,c:'#7c6aa8',f:'700'});
+    s+=ell(420,340,26,16,{fill:'#e7c9dd',c:'#7c6aa8',sw:1.2});
+    s+=tx(420,344,'突触',{fs:8,c:'#5b4a8a'});
+    s+=ln(450,340,478,340,{c:'#94a3b8',w:1});
+    s+=tx(464,332,'间隙',{fs:7.5,c:'#64748b'});
+    s+=rect(478,326,8,28,{fill:'#c9b8e8',c:'#7c6aa8',sw:1.2});
+    s+=tx(510,344,'突触后膜',{fs:8,c:'#5b4a8a'});
+    for(let k=0;k<3;k++) s+=circ(452+k*8,336,2,{fill:'#f59e0b',c:'none'});
+    s+=ar(440,340,480,340,{c:'#f59e0b',w:1.4,hs:5});
+    s+=tx(470,372,'递质只能由前膜→后膜',{fs:8.5,c:'#b45309'});
+    s+=pill(300,392,340,'反射弧五部分：感受器→传入神经→中枢→传出神经→效应器',{bg:'#fff7ed',c:C.arrow,fs:10});
+    return s;
+  },
+  macro(st,d,i){
+    let s=tx(85,22,'宏观：缩手反射',{fs:11,c:'#475569',f:'700'});
+    // 手+针刺
+    s+=ell(85,120,40,52,{fill:'#fecaca',c:'#dc2626',sw:1.5});
+    s+=ln(85,72,85,40,{c:'#64748b',w:2});
+    s+=tx(85,30,'针刺',{fs:10,c:'#dc2626',f:'700'});
+    s+=ar(85,50,85,78,{c:'#dc2626',w:2,hs:7});
+    s+=tx(85,200,i===4?'手缩回！':'感受刺激',{fs:11,c:i===4?'#16a34a':'#b45309',f:'700'});
+    s+=tx(85,230,i<4?'先缩手，后感觉痛':'（神经中枢在脊髓）',{fs:9.5,c:'#64748b'});
+    s+=tx(85,270,'反射中枢：脊髓',{fs:10,c:'#5b4a8a',f:'700'});
+    return s;
+  },
+  curve(d){return null;},
+  eqs:[
+    {tag:'反射弧',t:'感受器→传入神经→神经中枢→传出神经→效应器（五部分缺一不可）'},
+    {tag:'神经纤维',t:'兴奋在离体神经纤维上双向传导；在反射弧中单向传导'},
+    {tag:'突触',t:'兴奋在突触处单向传递（递质只由突触前膜释放，作用于突触后膜）'},
+    {tag:'信号转换',t:'神经纤维上：电信号；突触处：电信号→化学信号→电信号'},
+    {tag:'分级调节',t:'脊髓是低级中枢，受大脑皮层高级中枢调控；先缩手后感觉痛'}
+  ],
+  predict:{
+    q:'兴奋在神经元之间通过突触传递时是单向的，原因是？',
+    opts:['神经纤维只能单向传导','神经递质只能由突触前膜释放并作用于突触后膜','突触后膜不能产生兴奋','兴奋在反射弧中双向传导'],
+    ans:1,
+    why:'神经递质只存在于<b>突触前膜</b>的突触小泡中，只能由前膜释放，作用于<b>突触后膜</b>上的特异性受体，因此突触传递是<b>单向</b>的。'
+  },
+  rules:[
+    {t:'反射弧五部分',d:'感受器、传入神经、神经中枢、传出神经、效应器。反射弧必须完整，任一部分受损反射都不能完成。'},
+    {t:'传导方向',d:'兴奋在离体神经纤维上双向传导，但在完整反射弧中因突触的单向传递而整体单向。'},
+    {t:'突触结构',d:'突触前膜、突触间隙、突触后膜；信号转换：电信号→化学信号→电信号；突触延搁。'},
+    {t:'缩手与痛觉',d:'缩手反射中枢在脊髓（先缩手），痛觉在大脑皮层形成（后感觉痛），体现分级调节。'}
+  ],
+  gk:[
+    {q:'（高考常见）反射弧结构模式图：判断感受器、效应器，分析兴奋传导方向和突触数量。',tip:'判断传入/传出神经：看神经节（传入神经有神经节）或看与感受器/效应器的连接。'},
+    {q:'突触结构示意图：标出突触前膜、间隙、后膜，说明兴奋为何单向传递。',eq:'电信号→化学信号（神经递质）→电信号；递质只由前膜释放，作用于后膜受体。',tip:'常考突触延搁、递质释放方式（胞吐）、后膜电位变化。'}
+  ]
+}
+};
+
+/* ==================== 状态与渲染引擎 ==================== */
+let S=SCENES[Object.keys(SCENES)[0]];
+let dose=0, playing=false, speed=0.6, activeTab='micro';
+let stepIdx=0, subT=0, solved=false, lastTs=0;
+const VELOCITY=18; // 每秒推进的 dose 单位基准
+
+function scenePhases(){return S.phases||[];}
+function phaseCount(){return scenePhases().length;}
+function doseToPhase(d){
+  const ph=scenePhases(); if(!ph.length) return 0;
+  for(let i=0;i<ph.length;i++) if(d<ph[i].d1) return i;
+  return ph.length-1;
+}
+function calcState(){ return S.calc? S.calc(dose) : {}; }
+
+function drawMicro(t){
+  const st=calcState();
+  const inner=S.draw(st,dose,stepIdx,t,phaseCount());
+  $('#microWrap').innerHTML=wrapSvg(inner);
+}
+function drawMacro(){
+  const st=calcState();
+  const inner=S.macro? S.macro(st,dose,stepIdx) : tx(85,200,'—',{fs:14});
+  $('#macroWrap').innerHTML=`<svg viewBox="0 0 170 300" preserveAspectRatio="xMidYMid meet" xmlns="${NS}"><rect width="170" height="300" fill="${C.bg}"/>${inner}</svg>`;
+}
+function drawCurve(){
+  const cv=$('#curveCanvas'), dpr=window.devicePixelRatio||1;
+  const w=cv.clientWidth||320,h=64;
+  cv.width=w*dpr; cv.height=h*dpr; const c=cv.getContext('2d'); c.scale(dpr,dpr);
+  c.clearRect(0,0,w,h);
+  if(!S.curve) return;
+  const pts=S.curve(dose); c.lineWidth=2;
+  // 网格
+  c.strokeStyle='rgba(100,116,139,.15)'; c.lineWidth=1;
+  for(let i=0;i<=4;i++){const yy=6+i*(h-14)/4;c.beginPath();c.moveTo(0,yy);c.lineTo(w,yy);c.stroke();}
+  if(pts&&pts.length>1){
+    c.strokeStyle=S.curveColor||'#15803d'; c.lineWidth=2.2; c.beginPath();
+    pts.forEach((p,i)=>{const X=8+p[0]*(w-16),Y=6+(1-p[1])*(h-14);i?c.lineTo(X,Y):c.moveTo(X,Y);}); c.stroke();
+    // 当前点
+    const cp=S.curvePoint?S.curvePoint(dose):null;
+    if(cp){const X=8+cp[0]*(w-16),Y=6+(1-cp[1])*(h-14);c.fillStyle='#b45309';c.beginPath();c.arc(X,Y,4,0,7);c.fill();
+      c.strokeStyle='#fff';c.lineWidth=1.5;c.stroke();}
+  }
+}
+function renderPhasebar(){
+  const ph=scenePhases(); const cur=doseToPhase(dose);
+  $('#phasebar').innerHTML=ph.map((p,i)=>
+    `<div class="phasechip ${i===cur?'active':''} ${i<cur?'done':''}" data-phase="${i}"><b>${p.name}</b>${p.sub?`<small>${p.sub}</small>`:''}</div>`).join('');
+  $('#phasebar').querySelectorAll('[data-phase]').forEach(el=>el.onclick=()=>jumpToPhase(+el.dataset.phase));
+}
+function renderUI(){
+  const st=calcState();
+  $('#sceneName').textContent=S.name;
+  $('#macroTag').textContent=st.macroTag||'';
+  $('#doseLabel').textContent=S.doseLabel||'条件';
+  $('#doseVal').textContent=(st.doseText!=null?st.doseText:fmt(dose)+(S.doseUnit||''));
+  $('#dose').min=S.doseMin!=null?S.doseMin:0; $('#dose').max=S.doseMax!=null?S.doseMax:100;
+  $('#dose').step=S.doseStep||0.5; if(!playing)$('#dose').value=dose;
+  $('#hint').textContent=S.hint||'拖动滑块改变条件，或点"播放"逐步拆解过程。';
+  $('#txtMacro').innerHTML=st.macroText||'';
+  $('#txtMicro').innerHTML=st.microText||'';
+  // 方程式列表
+  const eqs=S.eqs||[];
+  $('#eqBox').innerHTML=eqs.map((e,i)=>`<div class="eq ${i<=doseToPhase(dose)?'on':''}" data-step="${i}"><span class="tag">${e.tag||'要点'}</span>${e.t}</div>`).join('');
+  $('#eqBox').querySelectorAll('[data-step]').forEach(el=>el.onclick=()=>jumpToPhase(+el.dataset.step));
+  $('#speedVal').textContent=speed.toFixed(1)+'×';
+  $('#playBtn').textContent=playing?'❚❚ 暂停':'▶ 播放';
+  renderPhasebar();
+  drawMicro(performance.now()/1000); drawMacro(); drawCurve();
+}
+function setScene(id){
+  S=SCENES[id]||SCENES[Object.keys(SCENES)[0]];
+  dose=S.doseMin!=null?S.doseMin:0; stepIdx=0; subT=0; playing=false; solved=false;
+  $('#legend .lg-body').innerHTML=(S.legend||[]).map(x=>`<span><i style="background:${x.c}"></i>${x.t}</span>`).join('');
+  renderUI();
+}
+function jumpToPhase(i){
+  const ph=scenePhases(); if(!ph.length)return;
+  i=clamp(i,0,ph.length-1); dose=ph[i].d0+0.001; stepIdx=i; playing=true; subT=0; lastTs=0; renderUI();
+}
+function playPhase(i){jumpToPhase(i);}
+
+/* ==================== 动画循环 ==================== */
+function loop(ts){
+  if(playing){
+    if(!lastTs)lastTs=ts;
+    const dt=Math.min(0.05,(ts-lastTs)/1000)*speed; lastTs=ts;
+    dose+=VELOCITY*dt;
+    const mx=S.doseMax!=null?S.doseMax:100;
+    if(dose>=mx){dose=mx;playing=false;}
+    stepIdx=doseToPhase(dose); subT+=dt;
+    renderUI();
+  } else lastTs=0;
+  requestAnimationFrame(loop);
+}
+
+/* ==================== 抽屉：先猜一猜 / 原理 / 场景 ==================== */
+function openDrawer(title,html){
+  $('#drawerTitle').textContent=title; $('#drawerBody').innerHTML=html; $('#drawer').classList.add('open');
+}
+function closeDrawer(){$('#drawer').classList.remove('open');}
+function openPredict(){
+  const p=S.predict||{q:'',opts:[],ans:0,why:''};
+  solved=false;
+  const html=`<div style="font-weight:700;margin-bottom:10px;line-height:1.6">${p.q}</div>`+
+    p.opts.map((o,i)=>`<button class="opt" data-opt="${i}">${String.fromCharCode(65+i)}. ${o}</button>`).join('')+
+    `<div id="predWhy"></div>`;
+  openDrawer('先猜一猜',html);
+  $('#drawerBody').querySelectorAll('[data-opt]').forEach(b=>b.onclick=()=>answerPredict(+b.dataset.opt));
+}
+function answerPredict(i){
+  if(solved)return; solved=true;
+  const p=S.predict; const btns=$('#drawerBody').querySelectorAll('[data-opt]');
+  btns.forEach((b,k)=>{if(k===p.ans)b.classList.add('right');else if(k===i)b.classList.add('wrong');});
+  $('#predWhy').innerHTML=`<div class="why"><b>${i===p.ans?'答对了！':'再想想 —'}</b><br>${p.why}</div>`;
+}
+function openRules(){
+  const r=S.rules||[];
+  let html='<div style="font-size:12px;color:var(--sub);margin-bottom:8px">本场景的核心原理与易错点</div>';
+  r.forEach((x,i)=>html+=`<div class="step" style="background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin-bottom:8px"><div style="font-weight:700;color:var(--brand);margin-bottom:3px">${i+1}. ${x.t}</div><div style="line-height:1.7">${x.d}</div></div>`);
+  const gk=S.gk||[];
+  if(gk.length){
+    html+=`<div class="gkhead">链接高考 · 真题示例</div>`;
+    gk.forEach(g=>html+=`<div class="gkitem"><div class="gkq">${g.q}</div>${g.eq?`<div class="gkeq">${g.eq}</div>`:''}${g.tip?`<div class="gktip">${g.tip}</div>`:''}</div>`);
+  }
+  openDrawer('原理 · 链接高考',html);
+}
+function openScenes(){
+  const groups=S.__groups||[];
+  let html='<div style="font-size:12px;color:var(--sub);margin-bottom:10px">选择要拆解的高考重难点图形</div>';
+  groups.forEach(g=>{
+    html+=`<div class="gkhead">${g.name}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">`;
+    g.items.forEach(it=>html+=`<button class="opt" data-scene="${it.id}" style="margin:0;padding:9px 10px">${it.name}<small>${it.tag}</small></button>`);
+    html+='</div>';
+  });
+  openDrawer('选择场景',html);
+  $('#drawerBody').querySelectorAll('[data-scene]').forEach(b=>b.onclick=()=>{setScene(b.dataset.scene);closeDrawer();});
+}
+
+/* ==================== 事件绑定 ==================== */
+$('#sceneBtn').onclick=openScenes;
+$('#predictBtn').onclick=openPredict;
+$('#ruleBtn').onclick=openRules;
+$('#resetBtn').onclick=()=>{dose=S.doseMin!=null?S.doseMin:0;stepIdx=0;playing=false;subT=0;renderUI();};
+$('#drawerClose').onclick=closeDrawer;
+$('#playBtn').onclick=()=>{
+  playing=!playing; lastTs=0;
+  if(playing && dose>=(S.doseMax!=null?S.doseMax:100)-0.5){dose=S.doseMin!=null?S.doseMin:0;stepIdx=0;}
+  renderUI();
+};
+$('#stepBtn').onclick=()=>jumpToPhase(doseToPhase(dose)+1);
+$('#backBtn').onclick=()=>jumpToPhase(doseToPhase(dose)-1);
+$('#speed').oninput=e=>{speed=+e.target.value;$('#speedVal').textContent=speed.toFixed(1)+'×';};
+$('#dose').oninput=e=>{playing=false;dose=+e.target.value;stepIdx=doseToPhase(dose);renderUI();};
+$('#ttabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  activeTab=b.dataset.tab;
+  $('#ttabs').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+  $('#triple').className='triple tab-'+activeTab;
+});
+$('#legend .lg-head').onclick=()=>$('#legend').classList.toggle('open');
+window.addEventListener('resize',()=>{drawCurve();});
+
+/* ==================== 场景分组（供场景选择器） ==================== */
+const GROUPS=[
+  {name:'细胞与物质',items:[
+    {id:'cell',name:'细胞亚显微结构',tag:'动植物二合一'},
+    {id:'protein',name:'分泌蛋白合成运输',tag:'细胞器协作'},
+    {id:'membrane',name:'生物膜流动镶嵌',tag:'结构模型'},
+    {id:'transport',name:'跨膜运输三方式',tag:'扩散/协助/主动'}
+  ]},
+  {name:'代谢与酶',items:[
+    {id:'enzyme',name:'酶特性与曲线',tag:'专一性·温度·pH'},
+    {id:'photo',name:'光合作用过程图',tag:'光反应+暗反应'},
+    {id:'respire',name:'有氧呼吸三阶段',tag:'场所·物质·能量'},
+    {id:'photoresp',name:'光合呼吸综合图',tag:'三率·补偿点'}
+  ]},
+  {name:'细胞增殖与遗传',items:[
+    {id:'mitosis',name:'有丝分裂',tag:'前中后末期'},
+    {id:'meiosis',name:'减数分裂',tag:'联会·四分体·分离'},
+    {id:'gene',name:'复制转录翻译',tag:'中心法则'},
+    {id:'nerve',name:'反射弧与突触',tag:'神经调节'}
+  ]}
+];
+
+/* 启动 */
+(function init(){
+  Object.keys(SCENES).forEach(k=>SCENES[k].__groups=GROUPS);
+  setScene(Object.keys(SCENES)[0]);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
