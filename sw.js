@@ -1,7 +1,7 @@
-const CACHE='hsci-lab-v1';
+const CACHE='hsci-lab-v2';
 const ASSETS=[
   './','./index.html','./manifest.webmanifest','./icon.svg',
-  './lab-system/物理.html','./lab-system/化学.html','./lab-system/数学.html','./lab-system/生物.html'
+  './物理.html','./化学.html','./数学.html','./生物.html'
 ];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()));
